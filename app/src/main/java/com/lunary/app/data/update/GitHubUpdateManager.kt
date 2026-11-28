@@ -95,10 +95,9 @@ class GitHubUpdateManager @Inject constructor(
 
         _isChecking.value = true
         try {
-            val releaseJson = fetchLatestReleaseJson()
-            settingsRepository.setLastUpdateCheckMillis(now)
-            val info = parseReleaseInfo(releaseJson)
+            val info = fetchLatestReleaseInfo()
                 ?: return@withContext UpdateCheckResult.UpToDate
+            settingsRepository.setLastUpdateCheckMillis(now)
 
             if (SemanticVersion.isNewer(info.versionName, BuildConfig.VERSION_NAME)) {
                 _availableUpdate.value = info
@@ -225,12 +224,29 @@ class GitHubUpdateManager @Inject constructor(
         }
     }
 
+    private fun fetchLatestReleaseInfo(): ReleaseUpdateInfo? {
+        // 1. Try GitHub REST API first (includes asset size & SHA-256 digest).
+        val apiInfo = runCatching {
+            parseReleaseInfo(fetchLatestReleaseJson())
+        }.getOrNull()
+        if (apiInfo != null) return apiInfo
+
+        // 2. Fallback to github.com web endpoints (releases.atom + releases/latest 302 redirect)
+        // which are not subject to api.github.com's 60 req/hr unauthenticated IP rate limit (HTTP 403).
+        val atomInfo = runCatching {
+            fetchReleaseFromAtomFeed()
+        }.getOrNull()
+        if (atomInfo != null) return atomInfo
+
+        return fetchReleaseFromLatestRedirect()
+    }
+
     private fun fetchLatestReleaseJson(): JSONObject {
         val url = URL(GITHUB_LATEST_RELEASE_URL)
         val connection = (url.openConnection() as HttpURLConnection).apply {
             requestMethod = "GET"
-            connectTimeout = 15_000
-            readTimeout = 15_000
+            connectTimeout = 12_000
+            readTimeout = 12_000
             instanceFollowRedirects = true
             setRequestProperty("Accept", "application/vnd.github+json")
             setRequestProperty("User-Agent", "Lunary-Android/${BuildConfig.VERSION_NAME}")
@@ -242,6 +258,70 @@ class GitHubUpdateManager @Inject constructor(
             }
             val body = connection.inputStream.bufferedReader().use { it.readText() }
             return JSONObject(body)
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    private fun fetchReleaseFromAtomFeed(): ReleaseUpdateInfo? {
+        val connection = (URL(GITHUB_RELEASES_ATOM_URL).openConnection() as HttpURLConnection).apply {
+            requestMethod = "GET"
+            connectTimeout = 12_000
+            readTimeout = 12_000
+            instanceFollowRedirects = true
+            setRequestProperty("Accept", "application/atom+xml,application/xml,text/xml")
+            setRequestProperty("User-Agent", "Lunary-Android/${BuildConfig.VERSION_NAME}")
+        }
+        try {
+            val code = connection.responseCode
+            if (code !in 200..299) {
+                throw IllegalStateException("GitHub Atom HTTP $code")
+            }
+            val xml = connection.inputStream.bufferedReader().use { it.readText() }
+            return parseAtomFeedRelease(xml)
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    private fun fetchReleaseFromLatestRedirect(): ReleaseUpdateInfo? {
+        val connection = (URL(GITHUB_RELEASES_PAGE_URL).openConnection() as HttpURLConnection).apply {
+            requestMethod = "GET"
+            connectTimeout = 12_000
+            readTimeout = 12_000
+            instanceFollowRedirects = false
+            setRequestProperty("User-Agent", "Lunary-Android/${BuildConfig.VERSION_NAME}")
+        }
+        try {
+            val code = connection.responseCode
+            val location = if (code in 301..308) {
+                connection.getHeaderField("Location")
+            } else {
+                null
+            } ?: throw IllegalStateException("GitHub HTTP $code")
+
+            val tagName = location.substringAfterLast("/tag/", "")
+                .substringBefore("?")
+                .substringBefore("#")
+                .trim()
+                .takeIf { it.isNotBlank() }
+                ?: return null
+            val versionName = SemanticVersion.normalize(tagName).takeIf { it.isNotBlank() }
+                ?: return null
+            val assetName = "Lunary-$versionName.apk"
+            val downloadUrl = "$GITHUB_RELEASES_DOWNLOAD_BASE/$tagName/$assetName"
+            val htmlUrl = if (location.startsWith("http")) location else "https://github.com$location"
+            return ReleaseUpdateInfo(
+                versionName = versionName,
+                tagName = tagName,
+                title = "Lunary $versionName",
+                releaseNotes = "",
+                downloadUrl = downloadUrl,
+                htmlUrl = htmlUrl,
+                assetName = assetName,
+                sizeBytes = 0L,
+                sha256Hex = null
+            )
         } finally {
             connection.disconnect()
         }
@@ -339,6 +419,9 @@ class GitHubUpdateManager @Inject constructor(
                             }
                         }
                         output.flush()
+                        if (contentLength > 0L && downloaded != contentLength) {
+                            throw IllegalStateException("Incomplete download ($downloaded / $contentLength bytes)")
+                        }
                     }
                 }
                 return@withContext
@@ -445,6 +528,70 @@ class GitHubUpdateManager @Inject constructor(
             "https://api.github.com/repos/jiegun314/lunary/releases/latest"
         const val GITHUB_RELEASES_PAGE_URL =
             "https://github.com/jiegun314/lunary/releases/latest"
+        private const val GITHUB_RELEASES_ATOM_URL =
+            "https://github.com/jiegun314/lunary/releases.atom"
+        private const val GITHUB_RELEASES_DOWNLOAD_BASE =
+            "https://github.com/jiegun314/lunary/releases/download"
         private const val AUTO_CHECK_INTERVAL_MS = 24L * 60L * 60L * 1000L
+
+        internal fun parseAtomFeedRelease(xml: String): ReleaseUpdateInfo? {
+            val entryBlock = xml.substringAfter("<entry>", "")
+                .substringBefore("</entry>", "")
+                .takeIf { it.isNotBlank() }
+                ?: return null
+
+            val hrefRegex = Regex("""<link[^>]*href="([^"]*/releases/tag/([^"?#]+))"[^>]*/>""")
+            val linkMatch = hrefRegex.find(entryBlock) ?: return null
+            val htmlUrl = linkMatch.groupValues[1]
+            val tagName = linkMatch.groupValues[2].trim().takeIf { it.isNotBlank() } ?: return null
+            val versionName = SemanticVersion.normalize(tagName).takeIf { it.isNotBlank() } ?: return null
+
+            val rawTitle = entryBlock.substringAfter("<title>", "")
+                .substringBefore("</title>", "")
+                .trim()
+            val title = decodeXmlEntities(rawTitle).ifBlank { "Lunary $versionName" }
+
+            val rawContent = entryBlock.substringAfter("<content", "")
+                .substringAfter(">", "")
+                .substringBefore("</content>", "")
+                .trim()
+            val decodedHtml = decodeXmlEntities(rawContent)
+            val notes = htmlToPlainText(decodedHtml)
+
+            val assetName = "Lunary-$versionName.apk"
+            val downloadUrl = "$GITHUB_RELEASES_DOWNLOAD_BASE/$tagName/$assetName"
+
+            return ReleaseUpdateInfo(
+                versionName = versionName,
+                tagName = tagName,
+                title = title,
+                releaseNotes = notes,
+                downloadUrl = downloadUrl,
+                htmlUrl = htmlUrl,
+                assetName = assetName,
+                sizeBytes = 0L,
+                sha256Hex = null
+            )
+        }
+
+        private fun decodeXmlEntities(text: String): String =
+            text.replace("&lt;", "<")
+                .replace("&gt;", ">")
+                .replace("&quot;", "\"")
+                .replace("&#39;", "'")
+                .replace("&apos;", "'")
+                .replace("&amp;", "&")
+
+        private fun htmlToPlainText(html: String): String =
+            html.replace(Regex("""<li[^>]*>""", RegexOption.IGNORE_CASE), "- ")
+                .replace(Regex("""</li>""", RegexOption.IGNORE_CASE), "\n")
+                .replace(Regex("""</(p|h[1-6]|ul|ol|div)>""", RegexOption.IGNORE_CASE), "\n")
+                .replace(Regex("""<br\s*/?>""", RegexOption.IGNORE_CASE), "\n")
+                .replace(Regex("""<[^>]+>"""), "")
+                .let { decodeXmlEntities(it) }
+                .lines()
+                .map { it.trim() }
+                .filter { it.isNotEmpty() }
+                .joinToString("\n")
     }
 }
