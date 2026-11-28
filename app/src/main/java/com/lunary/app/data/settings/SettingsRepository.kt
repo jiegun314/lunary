@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.lunary.app.domain.model.LeapDayPolicy
@@ -52,7 +53,10 @@ data class AppSettings(
     val lockEnabled: Boolean = false,
     val lockTimeoutMinutes: Int = 1,
     val biometricUnlock: Boolean = false,
-    val hideNotificationContent: Boolean = true
+    val hideNotificationContent: Boolean = true,
+    val autoCheckUpdates: Boolean = true,
+    val lastUpdateCheckMillis: Long = 0L,
+    val skippedUpdateVersion: String? = null
 ) {
     fun firstDayOfWeek(locale: java.util.Locale = java.util.Locale.SIMPLIFIED_CHINESE): DayOfWeek =
         when (weekStart) {
@@ -88,6 +92,9 @@ class SettingsRepository @Inject constructor(
         val autoLastRunAt = stringPreferencesKey("auto_backup_last_run_at")
         val autoLastError = stringPreferencesKey("auto_backup_last_error")
         val autoLastUri = stringPreferencesKey("auto_backup_last_uri")
+        val autoCheckUpdates = booleanPreferencesKey("auto_check_updates")
+        val lastUpdateCheckMillis = longPreferencesKey("last_update_check_millis")
+        val skippedUpdateVersion = stringPreferencesKey("skipped_update_version")
     }
 
     val settings: Flow<AppSettings> = context.settingsDataStore.data.map { prefs ->
@@ -108,7 +115,10 @@ class SettingsRepository @Inject constructor(
             lockEnabled = prefs[Keys.lockEnabled] ?: false,
             lockTimeoutMinutes = prefs[Keys.lockTimeoutMinutes] ?: 1,
             biometricUnlock = prefs[Keys.biometricUnlock] ?: false,
-            hideNotificationContent = prefs[Keys.hideNotificationContent] ?: true
+            hideNotificationContent = prefs[Keys.hideNotificationContent] ?: true,
+            autoCheckUpdates = prefs[Keys.autoCheckUpdates] ?: true,
+            lastUpdateCheckMillis = prefs[Keys.lastUpdateCheckMillis] ?: 0L,
+            skippedUpdateVersion = prefs[Keys.skippedUpdateVersion]
         )
     }
 
@@ -191,6 +201,20 @@ class SettingsRepository @Inject constructor(
 
     suspend fun setHideNotificationContent(enabled: Boolean) =
         edit { it[Keys.hideNotificationContent] = enabled }
+
+    suspend fun setAutoCheckUpdates(enabled: Boolean) =
+        edit { it[Keys.autoCheckUpdates] = enabled }
+
+    suspend fun setLastUpdateCheckMillis(millis: Long) =
+        edit { it[Keys.lastUpdateCheckMillis] = millis }
+
+    suspend fun setSkippedUpdateVersion(version: String?) = edit { prefs ->
+        if (version.isNullOrBlank()) {
+            prefs.remove(Keys.skippedUpdateVersion)
+        } else {
+            prefs[Keys.skippedUpdateVersion] = version
+        }
+    }
 
     private suspend fun edit(block: (androidx.datastore.preferences.core.MutablePreferences) -> Unit) {
         context.settingsDataStore.edit { prefs -> block(prefs) }

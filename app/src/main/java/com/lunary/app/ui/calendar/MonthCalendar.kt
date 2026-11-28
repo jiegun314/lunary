@@ -156,7 +156,7 @@ private fun DayCell(
         else -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
     }
 
-    val pillWidth = (cellWidth - 4.dp).coerceAtLeast(32.dp)
+    val pillWidth = (cellWidth - 4.dp).coerceAtLeast(36.dp)
     val pillHeight = (cellSize - 4.dp).coerceAtLeast(36.dp)
 
     Box(
@@ -169,7 +169,6 @@ private fun DayCell(
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
-        // 1. 绝对水平垂直居中的选中背景指示块
         Box(
             modifier = Modifier
                 .size(width = pillWidth, height = pillHeight)
@@ -180,66 +179,51 @@ private fun DayCell(
                         today -> MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
                         else -> Color.Transparent
                     }
-                )
-        )
-
-        // 2. 绝对水平垂直居中的日期与节日文本容器
-        Column(
-            modifier = Modifier
-                .width(cellWidth - 8.dp)
-                .align(Alignment.Center),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
+                ),
+            contentAlignment = Alignment.Center
         ) {
-            Text(
-                text = date.dayOfMonth.toString(),
-                color = contentColor,
-                fontSize = (15f * textScale / fontScale).sp,
-                lineHeight = (16f * textScale / fontScale).sp,
-                fontWeight = if (selected || today) FontWeight.SemiBold else FontWeight.Normal
-            )
-
-            val hasHoliday = !holidayText.isNullOrEmpty()
-            val subText = holidayText ?: lunarText
-            val subTextColor = when {
-                selected -> MaterialTheme.colorScheme.onPrimary
-                hasHoliday -> MaterialTheme.colorScheme.primary
-                else -> contentColor.copy(alpha = 0.78f)
-            }
-
-            if (subText.isNotEmpty()) {
-                Text(
-                    text = subText,
-                    color = subTextColor,
-                    fontSize = ((if (cellWidth < 44.dp) 7.5f else 8.5f) * textScale / fontScale).sp,
-                    lineHeight = ((if (cellWidth < 44.dp) 9f else 10f) * textScale / fontScale).sp,
-                    fontWeight = if (hasHoliday) FontWeight.SemiBold else FontWeight.Normal,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    textAlign = TextAlign.Center
-                )
-            }
-        }
-
-        // 3. 左侧悬浮书信线
-        if (hasLetter) {
-            Box(
-                modifier = Modifier
-                    .align(Alignment.CenterStart)
-                    .padding(start = 2.dp)
+            Column(
+                modifier = Modifier.width(pillWidth - 4.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
             ) {
-                LetterDateLine(selected = selected, muted = !inMonth)
-            }
-        }
+                DateMarkers(
+                    selected = selected,
+                    muted = !inMonth,
+                    hasLetter = hasLetter,
+                    eventColors = eventColors,
+                    maxDots = 4,
+                    sideSlotWidth = 7.dp
+                ) {
+                    Text(
+                        text = date.dayOfMonth.toString(),
+                        color = contentColor,
+                        fontSize = (15f * textScale / fontScale).sp,
+                        lineHeight = (16f * textScale / fontScale).sp,
+                        fontWeight = if (selected || today) FontWeight.SemiBold else FontWeight.Normal
+                    )
+                }
 
-        // 4. 右侧悬浮事项点点
-        if (eventColors.isNotEmpty()) {
-            Box(
-                modifier = Modifier
-                    .align(Alignment.CenterEnd)
-                    .padding(end = 2.dp)
-            ) {
-                EventDots(colors = eventColors, maxDots = 5)
+                val hasHoliday = !holidayText.isNullOrEmpty()
+                val subText = holidayText ?: lunarText
+                val subTextColor = when {
+                    selected -> MaterialTheme.colorScheme.onPrimary
+                    hasHoliday -> MaterialTheme.colorScheme.primary
+                    else -> contentColor.copy(alpha = 0.78f)
+                }
+
+                if (subText.isNotEmpty()) {
+                    Text(
+                        text = subText,
+                        color = subTextColor,
+                        fontSize = ((if (cellWidth < 44.dp) 7.5f else 8.5f) * textScale / fontScale).sp,
+                        lineHeight = ((if (cellWidth < 44.dp) 9f else 10f) * textScale / fontScale).sp,
+                        fontWeight = if (hasHoliday) FontWeight.SemiBold else FontWeight.Normal,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        textAlign = TextAlign.Center
+                    )
+                }
             }
         }
     }

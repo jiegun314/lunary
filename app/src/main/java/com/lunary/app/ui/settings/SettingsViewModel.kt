@@ -8,6 +8,9 @@ import com.lunary.app.data.lock.AppLockManager
 import com.lunary.app.data.settings.SettingsRepository
 import com.lunary.app.data.settings.ThemeMode
 import com.lunary.app.data.settings.WeekStart
+import com.lunary.app.data.update.GitHubUpdateManager
+import com.lunary.app.data.update.ReleaseUpdateInfo
+import com.lunary.app.data.update.UpdateCheckResult
 import com.lunary.app.domain.model.LeapDayPolicy
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -19,10 +22,13 @@ import kotlinx.coroutines.launch
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
     private val repository: SettingsRepository,
-    private val appLockManager: AppLockManager
+    private val appLockManager: AppLockManager,
+    private val updateManager: GitHubUpdateManager
 ) : ViewModel() {
 
     val lockState = appLockManager.state
+    val availableUpdate: StateFlow<ReleaseUpdateInfo?> = updateManager.availableUpdate
+    val isCheckingUpdate: StateFlow<Boolean> = updateManager.isChecking
 
     val settings: StateFlow<AppSettings> = repository.settings.stateIn(
         scope = viewModelScope,
@@ -85,5 +91,17 @@ class SettingsViewModel @Inject constructor(
 
     fun setHideNotificationContent(enabled: Boolean) = viewModelScope.launch {
         repository.setHideNotificationContent(enabled)
+    }
+
+    fun setAutoCheckUpdates(enabled: Boolean) = viewModelScope.launch {
+        repository.setAutoCheckUpdates(enabled)
+    }
+
+    fun checkForUpdatesManual(onResult: (UpdateCheckResult) -> Unit) = viewModelScope.launch {
+        onResult(updateManager.checkForUpdates(manual = true))
+    }
+
+    fun showUpdateDialog(info: ReleaseUpdateInfo?) {
+        updateManager.showUpdateDialog(info)
     }
 }

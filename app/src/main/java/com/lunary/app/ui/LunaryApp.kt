@@ -37,6 +37,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -58,6 +59,8 @@ import com.lunary.app.ui.settings.SettingsScreen
 import com.lunary.app.ui.taxonomy.CategoryScreen
 import com.lunary.app.ui.trash.TrashScreen
 import com.lunary.app.ui.taxonomy.TagScreen
+import com.lunary.app.ui.update.UpdateDialogHost
+import com.lunary.app.ui.update.UpdateViewModel
 
 private data class TopLevelDestination(
     val route: String,
@@ -74,15 +77,20 @@ private val topLevelDestinations = listOf(
 @Composable
 fun LunaryApp(
     initialEventId: String? = null,
-    onInitialEventConsumed: () -> Unit = {}
+    onInitialEventConsumed: () -> Unit = {},
+    updateViewModel: UpdateViewModel = hiltViewModel()
 ) {
     val navController = rememberNavController()
+    LaunchedEffect(Unit) {
+        updateViewModel.onAppUnlocked()
+    }
     LaunchedEffect(initialEventId) {
         if (initialEventId != null) {
             navController.navigate("detail/$initialEventId")
             onInitialEventConsumed()
         }
     }
+    UpdateDialogHost(viewModel = updateViewModel)
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
     val showNavigation = topLevelDestinations.any { it.route == currentRoute }

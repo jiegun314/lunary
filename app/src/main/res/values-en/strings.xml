@@ -386,4 +386,32 @@
     <string name="editor_emoji_picker_title">Select Emoji</string>
     <string name="editor_emoji_remove">Remove Emoji</string>
     <string name="editor_emoji_hint">Optional, pick one to display as icon before title</string>
+
+    <string name="settings_check_updates">Check for Updates</string>
+    <string name="settings_auto_check_updates">Auto-check for Updates</string>
+    <string name="settings_auto_check_updates_desc">Automatically check GitHub for new releases on launch (once every 24h)</string>
+    <string name="update_current_version_desc">Current version v%1$s, tap to check GitHub for updates</string>
+    <string name="update_checking">Checking for updates…</string>
+    <string name="update_new_version_available">New version v%1$s available, tap to view and update</string>
+    <string name="update_already_latest">You are on the latest version</string>
+    <string name="update_check_failed">Failed to check for updates, please try again later</string>
+    <string name="update_check_failed_with_reason">Update check failed: %1$s</string>
+    <string name="update_dialog_title">New Version v%1$s Available</string>
+    <string name="update_default_notes">Bug fixes and performance improvements.</string>
+    <string name="update_package_size">Package size: %1$s</string>
+    <string name="update_preserve_data_note">Installing this update in-place preserves all your events, letters, attachments, and settings.</string>
+    <string name="update_now">Update Now</string>
+    <string name="update_install_now">Install Now</string>
+    <string name="update_later">Later</string>
+    <string name="update_skip_version">Skip Version</string>
+    <string name="update_retry">Retry</string>
+    <string name="update_open_browser">Browser Download</string>
+    <string name="update_downloading_progress">Downloading: %1$d%% (%2$s / %3$s)</string>
+    <string name="update_downloading_indeterminate">Downloading (%1$s)…</string>
+    <string name="update_verifying">Verifying APK integrity and signature…</string>
+    <string name="update_ready_to_install">Verification passed. Tap \"Install Now\" to upgrade.</string>
+    <string name="update_download_failed">Failed to download update package</string>
+    <string name="update_download_failed_with_reason">Update failed: %1$s</string>
+    <string name="update_verify_failed">APK integrity check failed, please download again</string>
+    <string name="update_signature_mismatch">APK signature or version incompatible; installation blocked to protect local data</string>
 </resources>

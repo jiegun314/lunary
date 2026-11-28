@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import android.widget.Toast
 import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -79,6 +80,7 @@ import com.lunary.app.data.settings.AppSettings
 import com.lunary.app.data.settings.AppLanguage
 import com.lunary.app.data.settings.ThemeMode
 import com.lunary.app.data.settings.WeekStart
+import com.lunary.app.data.update.UpdateCheckResult
 import com.lunary.app.domain.model.LeapDayPolicy
 import com.lunary.app.ui.components.BrandLockup
 
@@ -527,10 +529,63 @@ private fun SettingsGroupContent(
         }
 
         SettingsGroup.ABOUT -> {
+            val context = LocalContext.current
+            val availableUpdate by viewModel.availableUpdate.collectAsStateWithLifecycle()
+            val isCheckingUpdate by viewModel.isCheckingUpdate.collectAsStateWithLifecycle()
+            val checkUpdateDesc = when {
+                isCheckingUpdate -> stringResource(R.string.update_checking)
+                availableUpdate != null -> stringResource(
+                    R.string.update_new_version_available,
+                    availableUpdate!!.versionName
+                )
+                else -> stringResource(R.string.update_current_version_desc, versionName)
+            }
+
             SettingsSection(
                 R.string.settings_help_about,
                 showHeader = showHeader
             ) {
+                SettingsNavigationRow(
+                    title = stringResource(R.string.settings_check_updates),
+                    description = checkUpdateDesc,
+                    onClick = {
+                        if (isCheckingUpdate) return@SettingsNavigationRow
+                        if (availableUpdate != null) {
+                            viewModel.showUpdateDialog(availableUpdate)
+                        } else {
+                            viewModel.checkForUpdatesManual { result ->
+                                when (result) {
+                                    is UpdateCheckResult.UpdateAvailable -> Unit
+                                    is UpdateCheckResult.UpToDate -> {
+                                        Toast.makeText(
+                                            context,
+                                            context.getString(R.string.update_already_latest),
+                                            Toast.LENGTH_SHORT
+                                        ).show()
+                                    }
+                                    is UpdateCheckResult.Error -> {
+                                        Toast.makeText(
+                                            context,
+                                            context.getString(
+                                                R.string.update_check_failed_with_reason,
+                                                result.message
+                                            ),
+                                            Toast.LENGTH_SHORT
+                                        ).show()
+                                    }
+                                }
+                            }
+                        }
+                    }
+                )
+                SettingsDivider()
+                SettingsSwitchRow(
+                    title = stringResource(R.string.settings_auto_check_updates),
+                    description = stringResource(R.string.settings_auto_check_updates_desc),
+                    checked = settings.autoCheckUpdates,
+                    onCheckedChange = viewModel::setAutoCheckUpdates
+                )
+                SettingsDivider()
                 SettingsNavigationRow(
                     title = stringResource(R.string.settings_help),
                     description = stringResource(R.string.settings_help_desc),
