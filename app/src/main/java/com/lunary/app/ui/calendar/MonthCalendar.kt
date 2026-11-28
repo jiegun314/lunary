@@ -72,6 +72,7 @@ fun MonthGrid(
     onDateClick: (LocalDate) -> Unit,
     modifier: Modifier = Modifier,
     letterDates: Set<LocalDate> = emptySet(),
+    letterCountsByDate: Map<LocalDate, Int> = emptyMap(),
     showLunarCalendar: Boolean = true,
     showChineseHolidays: Boolean = true,
     showWesternHolidays: Boolean = true
@@ -99,13 +100,15 @@ fun MonthGrid(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 week.forEach { date ->
+                    val letterCount = letterCountsByDate[date]
+                        ?: if (date in letterDates) 1 else 0
                     DayCell(
                         date = date,
                         inMonth = date.month == month.month,
                         selected = date == selectedDate,
                         today = date == today,
                         eventColors = eventColorsByDate[date].orEmpty(),
-                        hasLetter = date in letterDates,
+                        letterCount = letterCount,
                         lunarText = lunarLabels[date].orEmpty(),
                         holidayText = holidayLabels[date],
                         cellSize = rowHeight,
@@ -125,7 +128,7 @@ private fun DayCell(
     selected: Boolean,
     today: Boolean,
     eventColors: List<Int>,
-    hasLetter: Boolean,
+    letterCount: Int,
     lunarText: String,
     holidayText: String? = null,
     cellSize: Dp,
@@ -136,6 +139,7 @@ private fun DayCell(
     val textScale = fontScale.coerceAtMost(1.3f)
     val cellWidth = cellSize / fontScale
     val touchHeight = maxOf(48.dp, cellSize)
+    val hasLetter = letterCount > 0
 
     val description = androidx.compose.ui.res.stringResource(
         when {
@@ -190,8 +194,9 @@ private fun DayCell(
                 DateMarkers(
                     selected = selected,
                     muted = !inMonth,
-                    hasLetter = hasLetter,
                     eventColors = eventColors,
+                    letterCount = letterCount,
+                    maxSegments = 3,
                     maxDots = 4,
                     sideSlotWidth = 7.dp
                 ) {

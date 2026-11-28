@@ -540,8 +540,8 @@ private fun MonthView(
                 .map { it.colorArgb }
         }
     }
-    val letterDates = remember(dates, state.allLetters) {
-        state.allLetters.mapTo(mutableSetOf()) { it.date }
+    val letterCounts = remember(dates, state.allLetters) {
+        state.allLetters.groupingBy { it.date }.eachCount()
     }
     WeekdayHeader(
         firstDayOfWeek = state.firstDayOfWeek,
@@ -561,7 +561,8 @@ private fun MonthView(
             selectedDate = state.selectedDate,
             today = state.today,
             eventColorsByDate = eventColors,
-            letterDates = letterDates,
+            letterDates = letterCounts.keys,
+            letterCountsByDate = letterCounts,
             firstDayOfWeek = state.firstDayOfWeek,
             cellSize = cellSize,
             showLunarCalendar = state.showLunarCalendar,
@@ -592,7 +593,8 @@ private fun WeekView(
                 .filter { DayMath.occursOn(it, date, state.leapDayPolicy) }
                 .map { it.colorArgb }
             val count = colors.size
-            val hasLetter = state.allLetters.any { it.date == date }
+            val letterCount = state.allLetters.count { it.date == date }
+            val hasLetter = letterCount > 0
             val description = stringResource(
                 when {
                     hasLetter && count > 0 -> R.string.day_cell_description_event_letter
@@ -631,8 +633,9 @@ private fun WeekView(
                 DateMarkers(
                     selected = selected,
                     muted = false,
-                    hasLetter = hasLetter,
                     eventColors = colors,
+                    letterCount = letterCount,
+                    maxSegments = 3,
                     maxDots = 4
                 ) {
                     Text(
