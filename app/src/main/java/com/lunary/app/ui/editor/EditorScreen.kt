@@ -88,6 +88,7 @@ import com.lunary.app.domain.model.EmojiCatalog
 import com.lunary.app.domain.model.PickedLocation
 import com.lunary.app.domain.text.TextLimits
 import com.lunary.app.ui.formatDate
+import com.lunary.app.ui.formatMonthDay
 import com.lunary.app.ui.weekdayLong
 import com.lunary.app.ui.location.LocationMapPreview
 import com.lunary.app.ui.location.LocationPickerDialog
@@ -264,7 +265,7 @@ fun EditorScreen(
                         Spacer(Modifier.size(12.dp))
                         Text(
                             text = if (form.dateMode == DateMode.MONTH_DAY) {
-                                "${form.date.monthValue}月${form.date.dayOfMonth}日"
+                                formatMonthDay(form.date)
                             } else {
                                 "${formatDate(form.date)} · ${weekdayLong(form.date.dayOfWeek)}"
                             },
@@ -320,7 +321,7 @@ fun EditorScreen(
                                 FilterChip(
                                     selected = form.categoryId == category.id,
                                     onClick = { viewModel.setCategory(category.id) },
-                                    label = { Text(category.name) },
+                                    label = { Text(category.displayName()) },
                                     leadingIcon = {
                                         Box(
                                             Modifier

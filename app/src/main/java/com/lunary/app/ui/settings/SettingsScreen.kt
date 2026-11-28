@@ -76,6 +76,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lunary.app.R
 import com.lunary.app.data.lock.AppLockState
 import com.lunary.app.data.settings.AppSettings
+import com.lunary.app.data.settings.AppLanguage
 import com.lunary.app.data.settings.ThemeMode
 import com.lunary.app.data.settings.WeekStart
 import com.lunary.app.domain.model.LeapDayPolicy
@@ -344,6 +345,18 @@ private fun SettingsGroupContent(
                 onSelect = viewModel::setThemeMode
             )
             SettingsDivider()
+            SettingsChoiceRow(
+                title = stringResource(R.string.settings_language),
+                description = stringResource(R.string.settings_language_desc),
+                options = listOf(
+                    AppLanguage.SYSTEM to stringResource(R.string.language_system),
+                    AppLanguage.SIMPLIFIED_CHINESE to stringResource(R.string.language_zh),
+                    AppLanguage.ENGLISH to stringResource(R.string.language_en)
+                ),
+                selected = settings.appLanguage,
+                onSelect = viewModel::setAppLanguage
+            )
+            SettingsDivider()
             SettingsSwitchRow(
                 title = stringResource(R.string.dynamic_color),
                 description = stringResource(R.string.dynamic_color_hint),
@@ -377,6 +390,27 @@ private fun SettingsGroupContent(
                 ),
                 selected = settings.leapDayPolicy,
                 onSelect = viewModel::setLeapDayPolicy
+            )
+            SettingsDivider()
+            SettingsSwitchRow(
+                title = stringResource(R.string.settings_show_lunar_calendar),
+                description = stringResource(R.string.settings_show_lunar_calendar_desc),
+                checked = settings.showLunarCalendar,
+                onCheckedChange = viewModel::setShowLunarCalendar
+            )
+            SettingsDivider()
+            SettingsSwitchRow(
+                title = stringResource(R.string.settings_show_chinese_holidays),
+                description = stringResource(R.string.settings_show_chinese_holidays_desc),
+                checked = settings.showChineseHolidays,
+                onCheckedChange = viewModel::setShowChineseHolidays
+            )
+            SettingsDivider()
+            SettingsSwitchRow(
+                title = stringResource(R.string.settings_show_western_holidays),
+                description = stringResource(R.string.settings_show_western_holidays_desc),
+                checked = settings.showWesternHolidays,
+                onCheckedChange = viewModel::setShowWesternHolidays
             )
         }
 

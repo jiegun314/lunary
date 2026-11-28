@@ -19,6 +19,12 @@ private val Context.settingsDataStore by preferencesDataStore(name = "lunary_set
 
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
+enum class AppLanguage(val tag: String) {
+    SYSTEM(""),
+    SIMPLIFIED_CHINESE("zh-CN"),
+    ENGLISH("en")
+}
+
 enum class WeekStart { SYSTEM, MONDAY, SUNDAY }
 
 enum class AutoBackupFrequency { DAILY, WEEKLY, MONTHLY }
@@ -36,9 +42,13 @@ data class AutoBackupSettings(
 
 data class AppSettings(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    val appLanguage: AppLanguage = AppLanguage.SYSTEM,
     val dynamicColor: Boolean = true,
     val weekStart: WeekStart = WeekStart.SYSTEM,
     val leapDayPolicy: LeapDayPolicy = LeapDayPolicy.FEBRUARY_28,
+    val showLunarCalendar: Boolean = true,
+    val showChineseHolidays: Boolean = true,
+    val showWesternHolidays: Boolean = true,
     val lockEnabled: Boolean = false,
     val lockTimeoutMinutes: Int = 1,
     val biometricUnlock: Boolean = false,
@@ -58,9 +68,13 @@ class SettingsRepository @Inject constructor(
 ) {
     private object Keys {
         val themeMode = stringPreferencesKey("theme_mode")
+        val appLanguage = stringPreferencesKey("app_language")
         val dynamicColor = booleanPreferencesKey("dynamic_color")
         val weekStart = stringPreferencesKey("week_start")
         val leapPolicy = stringPreferencesKey("leap_day_policy")
+        val showLunarCalendar = booleanPreferencesKey("show_lunar_calendar")
+        val showChineseHolidays = booleanPreferencesKey("show_chinese_holidays")
+        val showWesternHolidays = booleanPreferencesKey("show_western_holidays")
         val lockEnabled = booleanPreferencesKey("lock_enabled")
         val lockPinBlob = stringPreferencesKey("lock_pin_blob")
         val lockTimeoutMinutes = intPreferencesKey("lock_timeout_minutes")
@@ -80,12 +94,17 @@ class SettingsRepository @Inject constructor(
         AppSettings(
             themeMode = prefs[Keys.themeMode]?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() }
                 ?: ThemeMode.SYSTEM,
+            appLanguage = prefs[Keys.appLanguage]?.let { runCatching { AppLanguage.valueOf(it) }.getOrNull() }
+                ?: AppLanguage.SYSTEM,
             dynamicColor = prefs[Keys.dynamicColor] ?: true,
             weekStart = prefs[Keys.weekStart]?.let { runCatching { WeekStart.valueOf(it) }.getOrNull() }
                 ?: WeekStart.SYSTEM,
             leapDayPolicy = prefs[Keys.leapPolicy]
                 ?.let { runCatching { LeapDayPolicy.valueOf(it) }.getOrNull() }
                 ?: LeapDayPolicy.FEBRUARY_28,
+            showLunarCalendar = prefs[Keys.showLunarCalendar] ?: true,
+            showChineseHolidays = prefs[Keys.showChineseHolidays] ?: true,
+            showWesternHolidays = prefs[Keys.showWesternHolidays] ?: true,
             lockEnabled = prefs[Keys.lockEnabled] ?: false,
             lockTimeoutMinutes = prefs[Keys.lockTimeoutMinutes] ?: 1,
             biometricUnlock = prefs[Keys.biometricUnlock] ?: false,
@@ -94,6 +113,25 @@ class SettingsRepository @Inject constructor(
     }
 
     suspend fun setThemeMode(mode: ThemeMode) = edit { it[Keys.themeMode] = mode.name }
+
+    suspend fun setShowLunarCalendar(show: Boolean) = edit { it[Keys.showLunarCalendar] = show }
+
+    suspend fun setShowChineseHolidays(show: Boolean) = edit { it[Keys.showChineseHolidays] = show }
+
+    suspend fun setShowWesternHolidays(show: Boolean) = edit { it[Keys.showWesternHolidays] = show }
+
+    suspend fun setAppLanguage(language: AppLanguage) {
+        edit { it[Keys.appLanguage] = language.name }
+        if (android.os.Build.VERSION.SDK_INT >= 33) {
+            val localeManager = context.getSystemService(android.app.LocaleManager::class.java)
+            val locales = if (language.tag.isEmpty()) {
+                android.os.LocaleList.getEmptyLocaleList()
+            } else {
+                android.os.LocaleList.forLanguageTags(language.tag)
+            }
+            localeManager?.applicationLocales = locales
+        }
+    }
 
     val autoBackupSettings: Flow<AutoBackupSettings> = context.settingsDataStore.data.map { prefs ->
         AutoBackupSettings(

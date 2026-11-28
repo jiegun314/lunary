@@ -61,7 +61,7 @@ internal fun DateMarkers(
 }
 
 @Composable
-private fun LetterDateLine(selected: Boolean, muted: Boolean) {
+internal fun LetterDateLine(selected: Boolean, muted: Boolean) {
     Box(
         modifier = Modifier
             .width(2.dp)
@@ -78,7 +78,7 @@ private fun LetterDateLine(selected: Boolean, muted: Boolean) {
 }
 
 @Composable
-private fun EventDots(colors: List<Int>, maxDots: Int) {
+internal fun EventDots(colors: List<Int>, maxDots: Int) {
     val visibleColors = colors.take(maxDots)
     val dotSize = if (visibleColors.size > 5) 3.dp else 4.dp
     Column(

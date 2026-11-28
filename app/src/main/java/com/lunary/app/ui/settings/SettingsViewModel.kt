@@ -3,6 +3,7 @@ package com.lunary.app.ui.settings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.lunary.app.data.settings.AppSettings
+import com.lunary.app.data.settings.AppLanguage
 import com.lunary.app.data.lock.AppLockManager
 import com.lunary.app.data.settings.SettingsRepository
 import com.lunary.app.data.settings.ThemeMode
@@ -33,6 +34,10 @@ class SettingsViewModel @Inject constructor(
         repository.setThemeMode(mode)
     }
 
+    fun setAppLanguage(language: AppLanguage) = viewModelScope.launch {
+        repository.setAppLanguage(language)
+    }
+
     fun setDynamicColor(enabled: Boolean) = viewModelScope.launch {
         repository.setDynamicColor(enabled)
     }
@@ -43,6 +48,18 @@ class SettingsViewModel @Inject constructor(
 
     fun setLeapDayPolicy(policy: LeapDayPolicy) = viewModelScope.launch {
         repository.setLeapDayPolicy(policy)
+    }
+
+    fun setShowLunarCalendar(show: Boolean) = viewModelScope.launch {
+        repository.setShowLunarCalendar(show)
+    }
+
+    fun setShowChineseHolidays(show: Boolean) = viewModelScope.launch {
+        repository.setShowChineseHolidays(show)
+    }
+
+    fun setShowWesternHolidays(show: Boolean) = viewModelScope.launch {
+        repository.setShowWesternHolidays(show)
     }
 
     fun enableLock(pin: String, onResult: (Boolean) -> Unit) = viewModelScope.launch {

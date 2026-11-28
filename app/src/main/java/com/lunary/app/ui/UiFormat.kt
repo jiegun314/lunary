@@ -2,24 +2,39 @@ package com.lunary.app.ui
 
 import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.time.format.TextStyle
+import java.util.Locale
 
-private val weekdayShortNames = listOf("一", "二", "三", "四", "五", "六", "日")
-private val weekdayLongNames = listOf("星期一", "星期二", "星期三", "星期四", "星期五", "星期六", "星期日")
+fun weekdayShort(day: DayOfWeek, locale: Locale = Locale.getDefault()): String =
+    day.getDisplayName(TextStyle.SHORT, locale)
 
-fun weekdayShort(day: DayOfWeek): String = weekdayShortNames[day.value - 1]
+fun weekdayLong(day: DayOfWeek, locale: Locale = Locale.getDefault()): String =
+    day.getDisplayName(TextStyle.FULL, locale)
 
-fun weekdayLong(day: DayOfWeek): String = weekdayLongNames[day.value - 1]
+fun formatMonthTitle(year: Int, month: Int, locale: Locale = Locale.getDefault()): String {
+    val date = LocalDate.of(year, month, 1)
+    val pattern = if (locale.language == Locale.CHINESE.language) "yyyy 年 M 月" else "MMMM yyyy"
+    return date.format(DateTimeFormatter.ofPattern(pattern, locale))
+}
 
-fun formatMonthTitle(year: Int, month: Int): String = "$year 年 $month 月"
+fun formatDate(date: LocalDate, locale: Locale = Locale.getDefault()): String {
+    val pattern = if (locale.language == Locale.CHINESE.language) "yyyy年M月d日" else "MMM d, yyyy"
+    return date.format(DateTimeFormatter.ofPattern(pattern, locale))
+}
 
-fun formatDate(date: LocalDate): String = "${date.year}年${date.monthValue}月${date.dayOfMonth}日"
-
-fun formatMonthDay(date: LocalDate): String = "${date.monthValue}月${date.dayOfMonth}日"
+fun formatMonthDay(date: LocalDate, locale: Locale = Locale.getDefault()): String {
+    val pattern = if (locale.language == Locale.CHINESE.language) "M月d日" else "MMM d"
+    return date.format(DateTimeFormatter.ofPattern(pattern, locale))
+}
 
 fun formatTime(minutes: Int): String {
     val normalized = minutes.coerceIn(0, 23 * 60 + 59)
     return "%02d:%02d".format(normalized / 60, normalized % 60)
 }
 
-fun formatSelectedDate(date: LocalDate): String =
-    "${date.monthValue}月${date.dayOfMonth}日 · ${weekdayLong(date.dayOfWeek)}"
+fun formatSelectedDate(date: LocalDate, locale: Locale = Locale.getDefault()): String {
+    val monthDayStr = formatMonthDay(date, locale)
+    val weekdayStr = weekdayLong(date.dayOfWeek, locale)
+    return "$monthDayStr · $weekdayStr"
+}

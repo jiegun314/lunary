@@ -70,6 +70,7 @@ import com.lunary.app.ui.components.LunaryTopAppBar
 import com.lunary.app.ui.components.EventRow
 import com.lunary.app.ui.components.LetterRow
 import com.lunary.app.ui.formatMonthDay
+import com.lunary.app.ui.formatMonthTitle
 import com.lunary.app.ui.formatSelectedDate
 import com.lunary.app.ui.LunarDate
 import com.lunary.app.ui.weekdayShort
@@ -297,7 +298,7 @@ private fun LazyListScope.dayEntries(
         items(state.selectedEvents, key = { "event-${it.id}" }) { event ->
             EventRow(
                 event = event,
-                categoryName = state.categories.find { it.id == event.categoryId }?.name,
+                categoryName = state.categories.find { it.id == event.categoryId }?.displayName(),
                 policy = state.leapDayPolicy,
                 onClick = { onEventClick(event.id) },
                 today = state.today,
@@ -330,6 +331,13 @@ private fun DaySectionHeader(title: String) {
 
 @Composable
 private fun SelectedDateHeader(state: CalendarUiState) {
+    val holidays = remember(state.selectedDate, state.showChineseHolidays, state.showWesternHolidays) {
+        com.lunary.app.domain.date.HolidayCalculator.getHolidays(
+            state.selectedDate,
+            state.showChineseHolidays,
+            state.showWesternHolidays
+        )
+    }
     Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
         Row(verticalAlignment = Alignment.Bottom) {
             Text(
@@ -338,13 +346,25 @@ private fun SelectedDateHeader(state: CalendarUiState) {
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.alignByBaseline()
             )
+            if (state.showLunarCalendar) {
+                Text(
+                    text = LunarDate.full(state.selectedDate),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier
+                        .padding(start = 8.dp)
+                        .alignByBaseline()
+                )
+            }
+        }
+        if (holidays.isNotEmpty()) {
+            val holidayNames = holidays.joinToString(" · ") { it.name() }
             Text(
-                text = LunarDate.full(state.selectedDate),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier
-                    .padding(start = 8.dp)
-                    .alignByBaseline()
+                text = stringResource(R.string.holiday_label) + ": " + holidayNames,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.primary,
+                fontWeight = FontWeight.Medium,
+                modifier = Modifier.padding(top = 2.dp)
             )
         }
         val countText = dayCountText(state)
@@ -461,8 +481,7 @@ private fun PeriodHeader(
     onShift: (Long) -> Unit
 ) {
     val label = when (state.viewMode) {
-        CalendarViewMode.MONTH -> stringResource(
-            R.string.month_title,
+        CalendarViewMode.MONTH -> formatMonthTitle(
             state.selectedDate.year,
             state.selectedDate.monthValue
         )
@@ -545,6 +564,9 @@ private fun MonthView(
             letterDates = letterDates,
             firstDayOfWeek = state.firstDayOfWeek,
             cellSize = cellSize,
+            showLunarCalendar = state.showLunarCalendar,
+            showChineseHolidays = state.showChineseHolidays,
+            showWesternHolidays = state.showWesternHolidays,
             onDateClick = onSelect
         )
     }

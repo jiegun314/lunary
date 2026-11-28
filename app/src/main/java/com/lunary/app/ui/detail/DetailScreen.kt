@@ -79,6 +79,7 @@ import com.lunary.app.domain.model.DateMode
 import com.lunary.app.ui.components.EventDayMetricBlock
 import com.lunary.app.ui.components.eventCardContainerColor
 import com.lunary.app.ui.formatDate
+import com.lunary.app.ui.formatMonthDay
 import com.lunary.app.ui.weekdayLong
 import android.Manifest
 import android.content.pm.PackageManager
@@ -275,7 +276,7 @@ fun DetailScreen(
                     ) {
                         val metric = eventDayMetric(event, state.policy)
                         val dateText = if (event.dateMode == DateMode.MONTH_DAY) {
-                            "每年 ${event.date.monthValue}月${event.date.dayOfMonth}日"
+                            stringResource(R.string.month_day_only, formatMonthDay(event.date))
                         } else {
                             "${formatDate(event.date)} · " +
                                 weekdayLong(event.date.dayOfWeek)
@@ -353,7 +354,7 @@ fun DetailScreen(
                                                         )
                                                 )
                                                 Text(
-                                                    text = state.category!!.name,
+                                                    text = state.category!!.displayName(),
                                                     modifier = Modifier.padding(start = 8.dp),
                                                     style = MaterialTheme.typography.labelLarge,
                                                     maxLines = 1,

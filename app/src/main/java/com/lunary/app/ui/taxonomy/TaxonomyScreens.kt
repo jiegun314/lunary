@@ -134,7 +134,7 @@ fun CategoryScreen(
                                     .background(Color(category.colorArgb))
                             )
                             Text(
-                                text = category.name,
+                                text = category.displayName(),
                                 modifier = Modifier
                                     .weight(1f)
                                     .padding(start = 12.dp, top = 14.dp, bottom = 14.dp),

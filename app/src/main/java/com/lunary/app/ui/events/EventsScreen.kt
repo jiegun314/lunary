@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lunary.app.R
+import com.lunary.app.domain.model.Category
 import com.lunary.app.ui.components.EventRow
 import com.lunary.app.ui.components.SearchFilterBar
 import com.lunary.app.ui.components.LunaryTopAppBar
@@ -171,7 +172,7 @@ fun EventsScreen(
                     items(state.events, key = { it.id }) { event ->
                         EventRow(
                             event = event,
-                            categoryName = event.categoryId?.let { state.categories[it]?.name },
+                            categoryName = event.categoryId?.let { state.categories[it]?.displayName() },
                             policy = state.leapDayPolicy,
                             today = state.today,
                             hasActiveReminder = event.id in state.eventsWithActiveReminders,
@@ -345,7 +346,7 @@ private fun EventFilterSheet(
                             )
                         }
                     } else null,
-                    label = { Text(category.name) }
+                    label = { Text(category.displayName()) }
                 )
             }
         }

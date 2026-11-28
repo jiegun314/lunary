@@ -36,6 +36,9 @@ data class CalendarUiState(
     val categories: List<Category> = emptyList(),
     val firstDayOfWeek: DayOfWeek = DayOfWeek.MONDAY,
     val leapDayPolicy: LeapDayPolicy = LeapDayPolicy.FEBRUARY_28,
+    val showLunarCalendar: Boolean = true,
+    val showChineseHolidays: Boolean = true,
+    val showWesternHolidays: Boolean = true,
     val viewMode: CalendarViewMode = CalendarViewMode.MONTH
 ) {
     val baseMonth: YearMonth get() = YearMonth.from(today)
@@ -82,6 +85,9 @@ class CalendarViewModel @Inject constructor(
             categories = categories,
             firstDayOfWeek = settings.firstDayOfWeek(),
             leapDayPolicy = settings.leapDayPolicy,
+            showLunarCalendar = settings.showLunarCalendar,
+            showChineseHolidays = settings.showChineseHolidays,
+            showWesternHolidays = settings.showWesternHolidays,
             viewMode = mode
         )
     }.combine(letterRepository.observeLetters()) { calendar, letters ->

@@ -1,5 +1,8 @@
 package com.lunary.app.domain.model
 
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import com.lunary.app.R
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
@@ -12,7 +15,17 @@ data class Category(
     val createdAt: Instant = Instant.EPOCH,
     val updatedAt: Instant = Instant.EPOCH,
     val deletedAt: Instant? = null
-)
+) {
+    @Composable
+    fun displayName(): String = when (id) {
+        "cat-anniversary" -> stringResource(R.string.category_anniversary)
+        "cat-birthday" -> stringResource(R.string.category_birthday)
+        "cat-festival" -> stringResource(R.string.category_festival)
+        "cat-travel" -> stringResource(R.string.category_travel)
+        "cat-other" -> stringResource(R.string.category_other)
+        else -> name
+    }
+}
 
 data class Tag(
     val id: String,

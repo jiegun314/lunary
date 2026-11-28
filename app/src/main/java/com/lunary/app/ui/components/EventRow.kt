@@ -48,7 +48,7 @@ fun EventRow(
 ) {
     val metric = eventDayMetric(event, policy, today)
     val dateText = if (event.dateMode == DateMode.MONTH_DAY) {
-        "每年 ${formatMonthDay(event.date)}"
+        stringResource(R.string.month_day_only, formatMonthDay(event.date))
     } else {
         formatDate(event.date)
     }

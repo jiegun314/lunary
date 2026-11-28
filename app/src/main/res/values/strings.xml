@@ -6,12 +6,12 @@
     <string name="brand_full">月念 Lunary</string>
     <string name="today">今天</string>
     <string name="calendar_title">日历</string>
-    <string name="events_title">纪念日</string>
+    <string name="events_title">事项</string>
     <string name="letters_title">书信</string>
     <string name="settings_title">设置</string>
 
     <string name="add">添加</string>
-    <string name="add_event">添加纪念日</string>
+    <string name="add_event">添加事项</string>
     <string name="add_event_hint">记录日期、提醒和附件</string>
     <string name="add_letter">写书信</string>
     <string name="add_letter_hint">记录日期、时间与正文</string>
@@ -38,10 +38,10 @@
     <string name="previous_day">前一天</string>
     <string name="next_day">后一天</string>
     <string name="selected_date_title">%1$d月%2$d日 · %3$s</string>
-    <string name="event_count">共 %1$d 个纪念日</string>
+    <string name="event_count">共 %1$d 个事项</string>
     <string name="letter_count">共 %1$d 封书信</string>
-    <string name="event_and_letter_count">共 %1$d 个纪念日 · %2$d 封书信</string>
-    <string name="no_event_count">这一天暂无纪念日</string>
+    <string name="event_and_letter_count">共 %1$d 个事项 · %2$d 封书信</string>
+    <string name="no_event_count">这一天暂无事项</string>
     <string name="no_entry_count">这一天暂无记录</string>
     <string name="empty_day_title">这一天还没有记录</string>
     <string name="empty_day_hint">点击右下角的「添加」记录这个日子</string>
@@ -50,13 +50,15 @@
     <string name="filter_all">全部</string>
     <string name="filter_upcoming">未来</string>
     <string name="filter_past">过去</string>
-    <string name="no_events">还没有纪念日</string>
+    <string name="no_events">还没有事项</string>
     <string name="no_events_hint">记录生日、纪念日、节日或任何值得记住的日子</string>
-    <string name="empty_search">没有匹配的纪念日</string>
-    <string name="event_count_total">共 %1$d 个纪念日</string>
+    <string name="empty_search">没有匹配的事项</string>
+    <string name="event_count_total">共 %1$d 个事项</string>
+    <string name="event_count_filtered">已筛选出 %1$d 个事项（共 %2$d 个）</string>
+    <string name="letter_count_filtered">已筛选出 %1$d 封书信（共 %2$d 封）</string>
 
-    <string name="editor_title_new">新建纪念日</string>
-    <string name="editor_title_edit">编辑纪念日</string>
+    <string name="editor_title_new">新建事项</string>
+    <string name="editor_title_edit">编辑事项</string>
     <string name="field_title">标题</string>
     <string name="hint_title">例如：结婚纪念日</string>
     <string name="field_date">日期</string>
@@ -77,10 +79,10 @@
     <string name="uncategorized">未分类</string>
     <string name="month_day_only">每年 %1$s</string>
 
-    <string name="delete_confirm_title">删除纪念日？</string>
-    <string name="reminder_channel_name">纪念日提醒</string>
-    <string name="reminder_channel_description">纪念日的纪念日与日程提醒通知</string>
-    <string name="reminder_notification_text">点击查看纪念日详情</string>
+    <string name="delete_confirm_title">删除事项？</string>
+    <string name="reminder_channel_name">事项提醒</string>
+    <string name="reminder_channel_description">事项与日程提醒通知</string>
+    <string name="reminder_notification_text">点击查看事项详情</string>
     <string name="reminders_title">提醒</string>
     <string name="add_reminder">添加提醒</string>
     <string name="no_reminders">尚未设置提醒</string>
@@ -92,7 +94,7 @@
     <string name="reminder_offset_one_day">提前 1 天</string>
     <string name="reminder_offset_three_days">提前 3 天</string>
     <string name="reminder_offset_seven_days">提前 7 天</string>
-    <string name="reminder_permission_rationale">允许通知后，月念才能在提醒时间通知你；拒绝也不会影响纪念日保存。</string>
+    <string name="reminder_permission_rationale">允许通知后，月念才能在提醒时间通知你；拒绝也不会影响事项保存。</string>
     <string name="reminder_permission_button">允许通知</string>
     <string name="reminder_permission_skip">暂不开启</string>
     <string name="attachments_title">附件</string>
@@ -119,6 +121,10 @@
     <string name="date_with_weekday">%1$d年%2$d月%3$d日 · %4$s</string>
 
     <string name="settings_appearance">外观</string>
+    <string name="settings_language">语言</string>
+    <string name="language_system">跟随系统</string>
+    <string name="language_zh">简体中文</string>
+    <string name="language_en">English</string>
     <string name="theme_mode">主题</string>
     <string name="theme_system">跟随系统</string>
     <string name="theme_light">浅色</string>
@@ -152,17 +158,17 @@
     <string name="filter_done">完成</string>
     <string name="filter_no_tags">还没有标签，可在设置中创建</string>
     <string name="drag_to_reorder">拖动排序</string>
-    <string name="no_matching_events">没有符合筛选条件的纪念日</string>
+    <string name="no_matching_events">没有符合筛选条件的事项</string>
     <string name="clear_filters">清除筛选</string>
     <string name="trash_empty">回收站是空的</string>
-    <string name="trash_hint">删除的纪念日和书信会保留 30 天，之后自动清理</string>
+    <string name="trash_hint">删除的事项和书信会保留 30 天，之后自动清理</string>
     <string name="trash_remaining">%1$d 天后自动清理</string>
-    <string name="trash_events_section">纪念日</string>
+    <string name="trash_events_section">事项</string>
     <string name="trash_letters_section">书信</string>
     <string name="restore">恢复</string>
     <string name="delete_forever">彻底删除</string>
     <string name="empty_trash">清空回收站</string>
-    <string name="empty_trash_confirm">清空后所有纪念日和书信将被永久删除，无法恢复。确定继续吗？</string>
+    <string name="empty_trash_confirm">清空后所有事项和书信将被永久删除，无法恢复。确定继续吗？</string>
     <string name="manage_categories">分类管理</string>
     <string name="manage_tags">标签管理</string>
     <string name="settings_about">关于</string>
@@ -170,6 +176,11 @@
     <string name="offline_note">所有数据仅保存在本机</string>
 
     <string name="categories_title">分类</string>
+    <string name="category_anniversary">事项</string>
+    <string name="category_birthday">生日</string>
+    <string name="category_festival">节日</string>
+    <string name="category_travel">旅行</string>
+    <string name="category_other">其他</string>
     <string name="tags_title">标签</string>
     <string name="add_category">新建分类</string>
     <string name="edit_category">编辑分类</string>
@@ -177,13 +188,13 @@
     <string name="edit_tag">编辑标签</string>
     <string name="name">名称</string>
     <string name="emoji_optional">表情（可选）</string>
-    <string name="delete_category_message">删除分类不会删除纪念日，纪念日会变为「未分类」。</string>
-    <string name="delete_tag_message">删除标签会从所有纪念日中移除该标签。</string>
+    <string name="delete_category_message">删除分类不会删除事项，事项会变为「未分类」。</string>
+    <string name="delete_tag_message">删除标签会从所有事项中移除该标签。</string>
     <string name="no_categories">还没有分类</string>
     <string name="no_tags">还没有标签</string>
 
     <string name="nav_calendar">日历</string>
-    <string name="nav_events">纪念日</string>
+    <string name="nav_events">事项</string>
     <string name="nav_letters">书信</string>
     <string name="nav_settings">设置</string>
 
@@ -206,7 +217,7 @@
     <string name="biometric_unlock">生物识别解锁</string>
     <string name="biometric_unavailable">此设备不支持生物识别</string>
     <string name="hide_notification_content">锁定时隐藏通知内容</string>
-    <string name="hide_notification_content_desc">通知只显示通用提示，不显示纪念日标题</string>
+    <string name="hide_notification_content_desc">通知只显示通用提示，不显示事项标题</string>
     <string name="lock_title">月念 已锁定</string>
     <string name="lock_prompt">输入 6 位 PIN 继续</string>
     <string name="lock_wrong_pin">PIN 不正确，请重试</string>
@@ -215,9 +226,9 @@
     <string name="lock_biometric_title">解锁月念</string>
     <string name="lock_biometric_subtitle">使用生物识别或设备凭据</string>
     <string name="reminder_generic_title">月念提醒</string>
-    <string name="day_cell_description">%1$d年%2$d月%3$d日，%4$d 个纪念日</string>
+    <string name="day_cell_description">%1$d年%2$d月%3$d日，%4$d 个事项</string>
     <string name="day_cell_description_letter">%1$d年%2$d月%3$d日，有书信</string>
-    <string name="day_cell_description_event_letter">%1$d年%2$d月%3$d日，%4$d 个纪念日，有书信</string>
+    <string name="day_cell_description_event_letter">%1$d年%2$d月%3$d日，%4$d 个事项，有书信</string>
     <string name="auto_backup_title">自动备份</string>
     <string name="auto_backup_desc">按计划把加密备份写入你选择的文件夹，附件会随备份完整保存。</string>
     <string name="auto_backup_enable">启用自动备份</string>
@@ -255,12 +266,20 @@
     <string name="settings_taxonomy">分类与标签</string>
     <string name="settings_help_about">帮助与关于</string>
     <string name="settings_theme_desc">选择浅色、深色或跟随系统</string>
+    <string name="settings_language_desc">选择应用语言（跟随系统、简体中文或英文）</string>
     <string name="settings_week_start_desc">决定月历每周从周几开始</string>
+    <string name="settings_show_lunar_calendar">显示中国农历</string>
+    <string name="settings_show_lunar_calendar_desc">在日历视图中显示农历月日（如初一、十五）</string>
+    <string name="settings_show_chinese_holidays">中国传统与法定节日</string>
+    <string name="settings_show_chinese_holidays_desc">包含春节、中秋、端午、国庆等</string>
+    <string name="settings_show_western_holidays">欧美重要节日</string>
+    <string name="settings_show_western_holidays_desc">包含圣诞节、万圣节、感恩节、母亲节等</string>
+    <string name="holiday_label">节日</string>
     <string name="settings_leap_day_desc">2 月 29 日在平年的显示方式</string>
     <string name="settings_backup_restore">备份与恢复</string>
     <string name="settings_backup_restore_desc">导出或恢复本机加密备份</string>
     <string name="settings_auto_backup_desc">定时加密备份，保留最近 14 份</string>
-    <string name="settings_trash_desc">已删除的纪念日和书信保留 30 天</string>
+    <string name="settings_trash_desc">已删除的事项和书信保留 30 天</string>
     <string name="settings_categories_desc">管理分类名称与颜色</string>
     <string name="settings_tags_desc">管理标签名称、图标与颜色</string>
     <string name="settings_exact_alarm">精确提醒</string>
@@ -272,14 +291,14 @@
     <string name="exact_alarm_desc_not_required">当前系统无需额外授权</string>
 
     <string name="settings_help">使用帮助</string>
-    <string name="settings_help_desc">了解纪念日、提醒和备份的基本用法</string>
+    <string name="settings_help_desc">了解事项、提醒和备份的基本用法</string>
     <string name="settings_privacy_policy">隐私说明</string>
     <string name="settings_privacy_desc">查看数据存储与加密方式</string>
     <string name="settings_copyright">© 2026 Lunary</string>
-    <string name="settings_help_content">在日历页点击右下角 +，选择添加纪念日或书信；纪念日可设置分类、提醒、地点和附件。备份与恢复位于设置 → 数据与备份；开启应用锁后，需 PIN 或生物识别才能查看内容。</string>
-    <string name="settings_privacy_content">纪念日、附件和设置默认只保存在本机，不上传服务器。备份使用密码加密；应用锁 PIN 不以明文保存；应用不包含统计或广告 SDK。</string>
+    <string name="settings_help_content">在日历页点击右下角 +，选择添加事项或书信；事项可设置分类、提醒、地点和附件。备份与恢复位于设置 → 数据与备份；开启应用锁后，需 PIN 或生物识别才能查看内容。</string>
+    <string name="settings_privacy_content">事项、附件和设置默认只保存在本机，不上传服务器。备份使用密码加密；应用锁 PIN 不以明文保存；应用不包含统计或广告 SDK。</string>
     <string name="auto_backup_plan">备份计划</string>
-    <string name="detail_title">纪念日详情</string>
+    <string name="detail_title">事项详情</string>
     <string name="detail_details">详情</string>
 
     <string name="editor_section_schedule">日期与重复</string>
@@ -344,20 +363,20 @@
     <string name="reminder_panel_action">提醒设置</string>
     <string name="reminder_panel_action_active">提醒设置，%1$d 个已启用</string>
     <string name="reminder_panel_title">提醒设置</string>
-    <string name="reminder_panel_intro">可同时启用多个提醒；纪念日提醒从纪念日当天起算，已过日期仍可设置。</string>
+    <string name="reminder_panel_intro">可同时启用多个提醒；事项提醒从事项当天起算，已过日期仍可设置。</string>
     <string name="reminder_panel_default_time">新提醒时间</string>
     <string name="reminder_panel_default_time_desc">新增提醒默认使用此时间，可单独修改</string>
-    <string name="reminder_panel_milestones">纪念日提醒</string>
-    <string name="reminder_panel_milestones_desc">在纪念日之后到达这些天数时提醒</string>
+    <string name="reminder_panel_milestones">事项提醒</string>
+    <string name="reminder_panel_milestones_desc">在事项之后到达这些天数时提醒</string>
     <string name="reminder_panel_advance">提前提醒</string>
-    <string name="reminder_panel_advance_desc">在纪念日之前提醒</string>
+    <string name="reminder_panel_advance_desc">在事项之前提醒</string>
     <string name="reminder_panel_configured">已设置提醒</string>
     <string name="reminder_panel_empty">尚未设置提醒</string>
     <string name="reminder_panel_no_active">还没有生效的提醒</string>
     <string name="reminder_panel_active_count">%1$d 个提醒生效中</string>
-    <string name="reminder_milestone_50">50 天纪念日</string>
-    <string name="reminder_milestone_100">100 天纪念日</string>
-    <string name="reminder_milestone_year">一年纪念日</string>
+    <string name="reminder_milestone_50">50 天提醒</string>
+    <string name="reminder_milestone_100">100 天提醒</string>
+    <string name="reminder_milestone_year">一年提醒</string>
     <string name="reminder_edit_time">修改提醒时间</string>
     <string name="reminder_time_value">%1$s</string>
     <string name="reminder_active_indicator">有生效的提醒</string>

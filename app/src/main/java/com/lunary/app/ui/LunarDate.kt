@@ -22,6 +22,17 @@ object LunarDate {
         return Triple(month, day, leap)
     }
 
+    fun monthDay(date: LocalDate): Pair<Int, Int> {
+        val (month, day, _) = fields(date)
+        return Pair(month, day)
+    }
+
+    fun isEveOfSpringFestival(date: LocalDate): Boolean {
+        val tomorrow = date.plusDays(1)
+        val (month, day, _) = fields(tomorrow)
+        return month == 1 && day == 1
+    }
+
     fun short(date: LocalDate): String {
         val (month, day, leap) = fields(date)
         return if (day == 1) (if (leap) "闰" else "") + months[month - 1] else days[day - 1]

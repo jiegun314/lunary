@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
@@ -30,6 +31,42 @@ import com.lunary.app.R
 
 private val NotoSansScRegular = FontFamily(Font(R.font.noto_sans_sc_regular, FontWeight.Normal))
 private val NunitoMedium = FontFamily(Font(R.font.nunito_medium, FontWeight.Medium))
+private val NunitoSemiBold = FontFamily(Font(R.font.nunito_semibold, FontWeight.SemiBold))
+
+@Composable
+fun VerticalBrandLockup(
+    modifier: Modifier = Modifier,
+    iconSize: Dp = 72.dp,
+    titleSize: TextUnit = 26.sp,
+    iconTextGap: Dp = 16.dp
+) {
+    val dark = isSystemInDarkTheme()
+    val latinColor = if (dark) Color(0xFFEDE7F6) else Color(0xFF302B3B)
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Image(
+            painter = painterResource(R.drawable.ic_brand_logo),
+            contentDescription = null,
+            modifier = Modifier
+                .size(iconSize)
+                .clip(CircleShape)
+        )
+        Spacer(Modifier.height(iconTextGap))
+        Text(
+            text = stringResource(R.string.app_name_en),
+            fontFamily = NunitoSemiBold,
+            fontWeight = FontWeight.SemiBold,
+            fontSize = titleSize,
+            lineHeight = 32.sp,
+            letterSpacing = 1.5.sp,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            color = latinColor
+        )
+    }
+}
 
 @Composable
 fun BrandLockup(
