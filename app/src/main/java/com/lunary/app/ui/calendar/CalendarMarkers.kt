@@ -38,7 +38,7 @@ internal fun DateMarkers(
     hasLetter: Boolean = letterCount > 0,
     maxSegments: Int = 3,
     maxDots: Int = 4,
-    sideSlotWidth: Dp = 7.dp,
+    sideSlotWidth: Dp = 8.dp,
     content: @Composable () -> Unit
 ) {
     val effectiveLetterCount = if (letterCount > 0) letterCount else if (hasLetter) 1 else 0
@@ -50,7 +50,7 @@ internal fun DateMarkers(
         Box(
             modifier = Modifier
                 .width(sideSlotWidth)
-                .padding(end = 2.dp),
+                .padding(end = 2.5.dp),
             contentAlignment = Alignment.CenterEnd
         ) {
             if (eventColors.isNotEmpty()) {
@@ -66,7 +66,7 @@ internal fun DateMarkers(
         Box(
             modifier = Modifier
                 .width(sideSlotWidth)
-                .padding(start = 2.dp),
+                .padding(start = 2.5.dp),
             contentAlignment = Alignment.CenterStart
         ) {
             if (effectiveLetterCount > 0) {
@@ -90,9 +90,9 @@ internal fun EventDateLines(
 ) {
     val visibleColors = colors.take(maxSegments)
     val segmentHeight = when (visibleColors.size) {
-        1 -> 12.dp
-        2 -> 5.5.dp
-        else -> 3.3.dp
+        1 -> 14.dp
+        2 -> 6.5.dp
+        else -> 4.dp
     }
     Column(
         verticalArrangement = Arrangement.spacedBy(1.dp),
@@ -107,9 +107,9 @@ internal fun EventDateLines(
             }
             Box(
                 modifier = Modifier
-                    .width(2.dp)
+                    .width(2.5.dp)
                     .height(segmentHeight)
-                    .clip(RoundedCornerShape(1.dp))
+                    .clip(RoundedCornerShape(1.25.dp))
                     .background(lineColor)
             )
         }
@@ -125,9 +125,9 @@ internal fun LetterDots(
 ) {
     val visibleCount = count.coerceIn(1, maxDots)
     val dotSize = when {
-        visibleCount >= 4 -> 3.dp
-        visibleCount == 3 -> 3.5.dp
-        else -> 4.dp
+        visibleCount >= 4 -> 3.25.dp
+        visibleCount == 3 -> 4.dp
+        else -> 4.5.dp
     }
     val spacing = if (visibleCount >= 3) 1.dp else 1.5.dp
     val dotColor = when {

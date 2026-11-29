@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
@@ -56,6 +57,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -219,12 +221,12 @@ private fun CalendarPane(
     modifier: Modifier = Modifier
 ) {
     Column(modifier = modifier) {
-        CalendarControls(
-            mode = state.viewMode,
+        CalendarHeaderBar(
+            state = state,
+            onShift = onShift,
             onModeChange = onModeChange,
             onToday = onToday
         )
-        PeriodHeader(state = state, onShift = onShift)
         when (state.viewMode) {
             CalendarViewMode.MONTH -> MonthView(state = state, onSelect = onSelect)
             CalendarViewMode.WEEK -> WeekView(state = state, onSelect = onSelect)
@@ -456,29 +458,11 @@ private fun ViewModeMenu(
 }
 
 @Composable
-private fun CalendarControls(
-    mode: CalendarViewMode,
+private fun CalendarHeaderBar(
+    state: CalendarUiState,
+    onShift: (Long) -> Unit,
     onModeChange: (CalendarViewMode) -> Unit,
     onToday: () -> Unit
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 12.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        ViewModeMenu(mode = mode, onModeChange = onModeChange)
-        Spacer(Modifier.weight(1f))
-        TextButton(onClick = onToday) {
-            Text(stringResource(R.string.today))
-        }
-    }
-}
-
-@Composable
-private fun PeriodHeader(
-    state: CalendarUiState,
-    onShift: (Long) -> Unit
 ) {
     val label = when (state.viewMode) {
         CalendarViewMode.MONTH -> formatMonthTitle(
@@ -505,21 +489,52 @@ private fun PeriodHeader(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 4.dp, vertical = 0.dp),
+            .padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        IconButton(onClick = { onShift(-1) }) {
-            Icon(Icons.Default.KeyboardArrowLeft, contentDescription = previousLabel)
+        Box(
+            modifier = Modifier.widthIn(min = 68.dp),
+            contentAlignment = Alignment.CenterStart
+        ) {
+            ViewModeMenu(mode = state.viewMode, onModeChange = onModeChange)
         }
-        Text(
-            text = label,
+        Row(
             modifier = Modifier.weight(1f),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold,
-            textAlign = TextAlign.Center
-        )
-        IconButton(onClick = { onShift(1) }) {
-            Icon(Icons.Default.KeyboardArrowRight, contentDescription = nextLabel)
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconButton(
+                onClick = { onShift(-1) },
+                modifier = Modifier.size(36.dp)
+            ) {
+                Icon(Icons.Default.KeyboardArrowLeft, contentDescription = previousLabel)
+            }
+            Text(
+                text = label,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(horizontal = 4.dp)
+            )
+            IconButton(
+                onClick = { onShift(1) },
+                modifier = Modifier.size(36.dp)
+            ) {
+                Icon(Icons.Default.KeyboardArrowRight, contentDescription = nextLabel)
+            }
+        }
+        Box(
+            modifier = Modifier.widthIn(min = 68.dp),
+            contentAlignment = Alignment.CenterEnd
+        ) {
+            TextButton(
+                onClick = onToday,
+                contentPadding = PaddingValues(horizontal = 8.dp)
+            ) {
+                Text(stringResource(R.string.today))
+            }
         }
     }
 }
@@ -545,15 +560,15 @@ private fun MonthView(
     }
     WeekdayHeader(
         firstDayOfWeek = state.firstDayOfWeek,
-        modifier = Modifier.padding(horizontal = 0.dp, vertical = 2.dp)
+        modifier = Modifier.padding(horizontal = 0.dp, vertical = 4.dp)
     )
     BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
         val landscape = LocalConfiguration.current.orientation ==
             android.content.res.Configuration.ORIENTATION_LANDSCAPE
         val maxCell = when {
-            landscape -> 36.dp
-            maxWidth >= 600.dp -> 44.dp
-            else -> 48.dp
+            landscape -> 38.dp
+            maxWidth >= 600.dp -> 48.dp
+            else -> 50.dp
         }
         val cellSize = minOf(maxWidth / 7, maxCell)
         MonthGrid(
@@ -625,7 +640,7 @@ private fun WeekView(
                 Text(
                     text = weekdayShort(date.dayOfWeek),
                     style = MaterialTheme.typography.labelSmall,
-                    fontSize = (11f * textScale / fontScale).sp,
+                    fontSize = (12f * textScale / fontScale).sp,
                     lineHeight = (16f * textScale / fontScale).sp,
                     color = if (selected) MaterialTheme.colorScheme.onPrimary
                     else MaterialTheme.colorScheme.onSurfaceVariant
@@ -636,12 +651,13 @@ private fun WeekView(
                     eventColors = colors,
                     letterCount = letterCount,
                     maxSegments = 3,
-                    maxDots = 4
+                    maxDots = 4,
+                    sideSlotWidth = 8.dp
                 ) {
                     Text(
                         text = date.dayOfMonth.toString(),
                         style = MaterialTheme.typography.titleMedium,
-                        fontSize = (16f * textScale / fontScale).sp,
+                        fontSize = (18f * textScale / fontScale).sp,
                         lineHeight = (24f * textScale / fontScale).sp,
                         fontWeight = FontWeight.SemiBold,
                         color = if (selected) MaterialTheme.colorScheme.onPrimary

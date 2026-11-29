@@ -47,6 +47,8 @@ fun monthGridDates(month: YearMonth, firstDayOfWeek: DayOfWeek): List<LocalDate>
 
 @Composable
 fun WeekdayHeader(firstDayOfWeek: DayOfWeek, modifier: Modifier = Modifier) {
+    val fontScale = LocalDensity.current.fontScale.coerceAtLeast(1f)
+    val textScale = fontScale.coerceAtMost(1.3f)
     Row(modifier = modifier.fillMaxWidth()) {
         for (i in 0 until 7) {
             val day = DayOfWeek.of(((firstDayOfWeek.value - 1 + i) % 7) + 1)
@@ -54,7 +56,10 @@ fun WeekdayHeader(firstDayOfWeek: DayOfWeek, modifier: Modifier = Modifier) {
                 text = weekdayShort(day),
                 modifier = Modifier.weight(1f),
                 textAlign = TextAlign.Center,
-                style = MaterialTheme.typography.labelSmall,
+                style = MaterialTheme.typography.labelMedium,
+                fontSize = (12.5f * textScale / fontScale).sp,
+                lineHeight = (16f * textScale / fontScale).sp,
+                fontWeight = FontWeight.Medium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
@@ -160,7 +165,7 @@ private fun DayCell(
         else -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
     }
 
-    val pillWidth = (cellWidth - 4.dp).coerceAtLeast(36.dp)
+    val pillWidth = (cellWidth - 2.dp).coerceAtLeast(38.dp)
     val pillHeight = (cellSize - 4.dp).coerceAtLeast(36.dp)
 
     Box(
@@ -187,7 +192,7 @@ private fun DayCell(
             contentAlignment = Alignment.Center
         ) {
             Column(
-                modifier = Modifier.width(pillWidth - 4.dp),
+                modifier = Modifier.width(pillWidth - 2.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
@@ -198,13 +203,13 @@ private fun DayCell(
                     letterCount = letterCount,
                     maxSegments = 3,
                     maxDots = 4,
-                    sideSlotWidth = 7.dp
+                    sideSlotWidth = 8.dp
                 ) {
                     Text(
                         text = date.dayOfMonth.toString(),
                         color = contentColor,
-                        fontSize = (15f * textScale / fontScale).sp,
-                        lineHeight = (16f * textScale / fontScale).sp,
+                        fontSize = (17.5f * textScale / fontScale).sp,
+                        lineHeight = (19f * textScale / fontScale).sp,
                         fontWeight = if (selected || today) FontWeight.SemiBold else FontWeight.Normal
                     )
                 }
@@ -221,8 +226,8 @@ private fun DayCell(
                     Text(
                         text = subText,
                         color = subTextColor,
-                        fontSize = ((if (cellWidth < 44.dp) 7.5f else 8.5f) * textScale / fontScale).sp,
-                        lineHeight = ((if (cellWidth < 44.dp) 9f else 10f) * textScale / fontScale).sp,
+                        fontSize = ((if (cellWidth < 44.dp) 8.5f else 10f) * textScale / fontScale).sp,
+                        lineHeight = ((if (cellWidth < 44.dp) 10f else 11.5f) * textScale / fontScale).sp,
                         fontWeight = if (hasHoliday) FontWeight.SemiBold else FontWeight.Normal,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
