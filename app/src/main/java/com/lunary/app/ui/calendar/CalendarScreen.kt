@@ -75,6 +75,8 @@ import com.lunary.app.ui.formatMonthDay
 import com.lunary.app.ui.formatMonthTitle
 import com.lunary.app.ui.formatSelectedDate
 import com.lunary.app.ui.LunarDate
+import com.lunary.app.ui.theme.LxgwWenKaiFontFamily
+import com.lunary.app.ui.theme.PlayfairFontFamily
 import com.lunary.app.ui.weekdayShort
 import java.time.LocalDate
 import java.time.YearMonth
@@ -511,7 +513,9 @@ private fun CalendarHeaderBar(
             }
             Text(
                 text = label,
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.titleMedium.copy(
+                    fontFamily = LxgwWenKaiFontFamily
+                ),
                 fontWeight = FontWeight.SemiBold,
                 textAlign = TextAlign.Center,
                 maxLines = 1,
@@ -657,6 +661,7 @@ private fun WeekView(
                     Text(
                         text = date.dayOfMonth.toString(),
                         style = MaterialTheme.typography.titleMedium,
+                        fontFamily = PlayfairFontFamily,
                         fontSize = (18f * textScale / fontScale).sp,
                         lineHeight = (24f * textScale / fontScale).sp,
                         fontWeight = FontWeight.SemiBold,
@@ -693,7 +698,9 @@ private fun DaySummary(state: CalendarUiState) {
             )
             Text(
                 text = state.selectedDate.dayOfMonth.toString(),
-                style = MaterialTheme.typography.displaySmall,
+                style = MaterialTheme.typography.displaySmall.copy(
+                    fontFamily = PlayfairFontFamily
+                ),
                 fontWeight = FontWeight.SemiBold
             )
             Text(

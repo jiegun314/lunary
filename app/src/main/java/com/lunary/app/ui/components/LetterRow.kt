@@ -29,6 +29,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
@@ -37,6 +38,7 @@ import com.lunary.app.R
 import com.lunary.app.domain.model.Letter
 import com.lunary.app.ui.formatDate
 import com.lunary.app.ui.formatTime
+import com.lunary.app.ui.theme.LxgwWenKaiFontFamily
 
 /** Lavender card tint, kept distinct from the neutral event cards in both themes. */
 @Composable
@@ -111,7 +113,10 @@ fun LetterRow(
                     Spacer(Modifier.width(8.dp))
                     Text(
                         text = letter.subject,
-                        style = MaterialTheme.typography.titleMedium,
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontFamily = LxgwWenKaiFontFamily,
+                            fontWeight = FontWeight.SemiBold
+                        ),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f)

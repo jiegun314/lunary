@@ -13,10 +13,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.lunary.app.R
 import com.lunary.app.domain.date.EventDayMetric
+import com.lunary.app.ui.theme.PlayfairFontFamily
 
 private val FutureContainerLight = Color(0xFFE4EFFB)
 private val PastContainerLight = Color(0xFFEDE6F4)
@@ -60,11 +62,14 @@ fun EventDayMetricBlock(
     compact: Boolean,
     modifier: Modifier = Modifier
 ) {
-    val numberStyle = if (compact) {
+    val numberStyle = (if (compact) {
         MaterialTheme.typography.headlineSmall
     } else {
         MaterialTheme.typography.displaySmall
-    }
+    }).copy(
+        fontFamily = PlayfairFontFamily,
+        fontWeight = FontWeight.SemiBold
+    )
     val numberColor = eventMetricColor(metric.isPast)
     val horizontalAlignment = if (compact) Alignment.End else Alignment.Start
     val textAlign = if (compact) TextAlign.End else TextAlign.Start

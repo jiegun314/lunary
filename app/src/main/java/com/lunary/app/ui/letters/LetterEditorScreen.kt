@@ -60,6 +60,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lunary.app.R
 import com.lunary.app.ui.formatDate
 import com.lunary.app.ui.formatTime
+import com.lunary.app.ui.theme.LunaryTextStyles
+import com.lunary.app.ui.theme.LxgwWenKaiFontFamily
 import com.lunary.app.ui.weekdayLong
 import java.time.Instant
 import java.time.ZoneOffset
@@ -156,6 +158,9 @@ fun LetterEditorScreen(
                 OutlinedTextField(
                     value = form.subject,
                     onValueChange = viewModel::setSubject,
+                    textStyle = MaterialTheme.typography.titleMedium.copy(
+                        fontFamily = LxgwWenKaiFontFamily
+                    ),
                     label = { Text(stringResource(R.string.letter_subject)) },
                     placeholder = { Text(stringResource(R.string.letter_subject_hint)) },
                     singleLine = true,
@@ -248,6 +253,9 @@ fun LetterEditorScreen(
                 OutlinedTextField(
                     value = form.content,
                     onValueChange = viewModel::setContent,
+                    textStyle = LunaryTextStyles.LetterContent.copy(
+                        color = MaterialTheme.colorScheme.onSurface
+                    ),
                     label = { Text(stringResource(R.string.letter_content)) },
                     placeholder = { Text(stringResource(R.string.letter_content_hint)) },
                     minLines = 6,

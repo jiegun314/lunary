@@ -33,6 +33,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.lunary.app.ui.LunarDate
 import androidx.compose.ui.unit.sp
+import com.lunary.app.ui.theme.PlayfairFontFamily
 import com.lunary.app.ui.weekdayShort
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -210,7 +211,8 @@ private fun DayCell(
                         color = contentColor,
                         fontSize = (17.5f * textScale / fontScale).sp,
                         lineHeight = (19f * textScale / fontScale).sp,
-                        fontWeight = if (selected || today) FontWeight.SemiBold else FontWeight.Normal
+                        fontFamily = PlayfairFontFamily,
+                        fontWeight = if (selected || today) FontWeight.SemiBold else FontWeight.Medium
                     )
                 }
 

@@ -28,6 +28,8 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lunary.app.R
+import com.lunary.app.ui.theme.LxgwWenKaiFontFamily
+import com.lunary.app.ui.theme.PlayfairFontFamily
 
 private val NotoSansScRegular = FontFamily(Font(R.font.noto_sans_sc_regular, FontWeight.Normal))
 private val NunitoMedium = FontFamily(Font(R.font.nunito_medium, FontWeight.Medium))
@@ -94,11 +96,11 @@ fun BrandLockup(
         ) {
             Text(
                 text = stringResource(R.string.app_name),
-                fontFamily = NotoSansScRegular,
-                fontWeight = FontWeight.Normal,
+                fontFamily = LxgwWenKaiFontFamily,
+                fontWeight = FontWeight.Medium,
                 fontSize = titleSize,
                 lineHeight = 20.sp,
-                letterSpacing = 0.2.sp,
+                letterSpacing = 0.5.sp,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Start,
                 color = chineseColor
             )

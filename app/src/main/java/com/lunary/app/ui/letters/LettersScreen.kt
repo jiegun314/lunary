@@ -69,6 +69,7 @@ import com.lunary.app.ui.components.LetterRow
 import com.lunary.app.ui.components.SearchFilterBar
 import com.lunary.app.ui.components.LunaryTopAppBar
 import com.lunary.app.ui.formatDate
+import com.lunary.app.ui.theme.LxgwWenKaiFontFamily
 import java.time.LocalDate
 
 private enum class DateField { START, END }
@@ -251,7 +252,10 @@ private fun LettersEmptyState(modifier: Modifier = Modifier) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
                 text = stringResource(R.string.letters_empty_title),
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.titleMedium.copy(
+                    fontFamily = LxgwWenKaiFontFamily,
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold
+                ),
                 textAlign = TextAlign.Center
             )
             Text(

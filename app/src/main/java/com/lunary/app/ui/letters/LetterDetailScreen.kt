@@ -30,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -38,6 +39,8 @@ import com.lunary.app.R
 import com.lunary.app.ui.components.letterCardColor
 import com.lunary.app.ui.formatDate
 import com.lunary.app.ui.formatTime
+import com.lunary.app.ui.theme.LxgwWenKaiFontFamily
+import com.lunary.app.ui.theme.LunaryTextStyles
 import com.lunary.app.ui.weekdayLong
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -57,6 +60,9 @@ fun LetterDetailScreen(
                     Text(
                         text = current?.subject
                             ?: stringResource(R.string.letter_detail_title),
+                        style = MaterialTheme.typography.titleLarge.copy(
+                            fontFamily = LxgwWenKaiFontFamily
+                        ),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -112,7 +118,10 @@ fun LetterDetailScreen(
                                     current.sender,
                                     current.recipient
                                 ),
-                                style = MaterialTheme.typography.bodyLarge
+                                style = MaterialTheme.typography.bodyLarge.copy(
+                                    fontFamily = LxgwWenKaiFontFamily,
+                                    fontWeight = FontWeight.Medium
+                                )
                             )
                             Text(
                                 text = "${formatDate(current.date)} · " +
@@ -130,7 +139,7 @@ fun LetterDetailScreen(
                     SelectionContainer {
                         Text(
                             text = current.content,
-                            style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 28.sp)
+                            style = LunaryTextStyles.LetterContent
                         )
                     }
                 }
