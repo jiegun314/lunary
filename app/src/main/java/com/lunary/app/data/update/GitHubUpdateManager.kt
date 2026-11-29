@@ -13,9 +13,11 @@ import com.lunary.app.data.settings.SettingsRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
 import java.io.FileOutputStream
+import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
+import java.util.zip.ZipFile
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CancellationException
@@ -162,15 +164,29 @@ class GitHubUpdateManager @Inject constructor(
             }
 
             val partFile = File(updatesDir(), "Lunary-${info.versionName}.apk.part")
-            partFile.delete()
+            if (info.sizeBytes > 0L && partFile.exists() && partFile.length() > info.sizeBytes) {
+                partFile.delete()
+            }
 
             try {
-                _downloadState.value = UpdateDownloadState.Downloading(0L, info.sizeBytes)
-                downloadToFile(info.downloadUrl, partFile, info.sizeBytes)
+                val initialBytes = if (partFile.exists()) partFile.length() else 0L
+                _downloadState.value = UpdateDownloadState.Downloading(initialBytes, info.sizeBytes)
+                downloadToFileWithResume(info.downloadUrl, partFile, info.sizeBytes)
                 ensureActive()
 
                 _downloadState.value = UpdateDownloadState.Verifying
-                val verificationError = verifyDownloadedApk(partFile, info)
+                var currentInfo = info
+                var verificationError = verifyDownloadedApk(partFile, currentInfo)
+                if (verificationError != null && currentInfo.sha256Hex != null) {
+                    // Refresh release metadata once in case the release asset on GitHub
+                    // was re-uploaded (--clobber) after the initial update check.
+                    val refreshed = runCatching { fetchLatestReleaseInfo() }.getOrNull()
+                    if (refreshed != null && refreshed.versionName == currentInfo.versionName) {
+                        currentInfo = refreshed
+                        _availableUpdate.value = refreshed
+                        verificationError = verifyDownloadedApk(partFile, currentInfo)
+                    }
+                }
                 if (verificationError != null) {
                     partFile.delete()
                     _downloadState.value = UpdateDownloadState.Failed(verificationError)
@@ -183,14 +199,13 @@ class GitHubUpdateManager @Inject constructor(
                     partFile.delete()
                 }
 
-                _downloadState.value = UpdateDownloadState.ReadyToInstall(targetFile, info)
+                _downloadState.value = UpdateDownloadState.ReadyToInstall(targetFile, currentInfo)
                 withContext(Dispatchers.Main) { onReadyToInstall(targetFile) }
             } catch (e: CancellationException) {
-                partFile.delete()
                 _downloadState.value = UpdateDownloadState.Idle
                 throw e
             } catch (e: Exception) {
-                partFile.delete()
+                // Keep partFile on transient network failures so tapping "Retry" resumes
                 _downloadState.value = UpdateDownloadState.Failed(
                     e.localizedMessage ?: context.getString(R.string.update_download_failed)
                 )
@@ -370,13 +385,41 @@ class GitHubUpdateManager @Inject constructor(
         return null
     }
 
-    private suspend fun downloadToFile(
+    private suspend fun downloadToFileWithResume(
+        urlStr: String,
+        destFile: File,
+        expectedSize: Long
+    ) = withContext(Dispatchers.IO) {
+        var lastError: Exception? = null
+        for (attempt in 1..MAX_DOWNLOAD_ATTEMPTS) {
+            coroutineContext.ensureActive()
+            try {
+                downloadSingleAttempt(urlStr, destFile, expectedSize)
+                return@withContext
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                lastError = e
+                if (attempt < MAX_DOWNLOAD_ATTEMPTS) {
+                    kotlinx.coroutines.delay(800L * attempt)
+                }
+            }
+        }
+        throw lastError ?: IOException(context.getString(R.string.update_download_failed))
+    }
+
+    private suspend fun downloadSingleAttempt(
         urlStr: String,
         destFile: File,
         expectedSize: Long
     ) = withContext(Dispatchers.IO) {
         var currentUrl = urlStr
         var redirects = 0
+        val existingBytes = if (destFile.exists()) destFile.length().coerceAtLeast(0L) else 0L
+        if (expectedSize > 0L && existingBytes == expectedSize) {
+            return@withContext
+        }
+
         while (redirects < 6) {
             val connection = (URL(currentUrl).openConnection() as HttpURLConnection).apply {
                 requestMethod = "GET"
@@ -384,6 +427,10 @@ class GitHubUpdateManager @Inject constructor(
                 readTimeout = 30_000
                 instanceFollowRedirects = false
                 setRequestProperty("User-Agent", "Lunary-Android/${BuildConfig.VERSION_NAME}")
+                setRequestProperty("Accept-Encoding", "identity")
+                if (existingBytes > 0L) {
+                    setRequestProperty("Range", "bytes=$existingBytes-")
+                }
             }
             try {
                 val code = connection.responseCode
@@ -394,48 +441,89 @@ class GitHubUpdateManager @Inject constructor(
                     redirects++
                     continue
                 }
-                if (code !in 200..299) {
-                    throw IllegalStateException("HTTP $code")
-                }
-                val contentLength = connection.contentLengthLong.takeIf { it > 0 } ?: expectedSize
-                connection.inputStream.use { input ->
-                    FileOutputStream(destFile).use { output ->
-                        val buffer = ByteArray(32 * 1024)
-                        var downloaded = 0L
-                        var lastEmitTime = 0L
-                        while (true) {
-                            coroutineContext.ensureActive()
-                            val read = input.read(buffer)
-                            if (read < 0) break
-                            output.write(buffer, 0, read)
-                            downloaded += read
-                            val now = System.currentTimeMillis()
-                            if (now - lastEmitTime >= 80L || downloaded == contentLength) {
-                                lastEmitTime = now
-                                _downloadState.value = UpdateDownloadState.Downloading(
-                                    downloadedBytes = downloaded,
-                                    totalBytes = contentLength
-                                )
-                            }
-                        }
-                        output.flush()
-                        if (contentLength > 0L && downloaded != contentLength) {
-                            throw IllegalStateException("Incomplete download ($downloaded / $contentLength bytes)")
-                        }
+                if (code == HttpURLConnection.HTTP_PARTIAL && existingBytes > 0L) {
+                    val remainingLength = connection.contentLengthLong
+                    val totalLength = if (remainingLength > 0L) {
+                        existingBytes + remainingLength
+                    } else {
+                        expectedSize
                     }
+                    streamResponseToFile(
+                        connection = connection,
+                        destFile = destFile,
+                        append = true,
+                        startBytes = existingBytes,
+                        totalBytes = totalLength
+                    )
+                    return@withContext
                 }
-                return@withContext
+                if (code in 200..299) {
+                    val totalLength = connection.contentLengthLong.takeIf { it > 0L } ?: expectedSize
+                    streamResponseToFile(
+                        connection = connection,
+                        destFile = destFile,
+                        append = false,
+                        startBytes = 0L,
+                        totalBytes = totalLength
+                    )
+                    return@withContext
+                }
+                if (code == 416 && existingBytes > 0L) {
+                    // Range not satisfiable: reset partial file and retry from 0
+                    destFile.delete()
+                    throw IOException("HTTP 416 Range Not Satisfiable")
+                }
+                throw IOException("HTTP $code")
             } finally {
                 connection.disconnect()
             }
         }
-        throw IllegalStateException("Too many redirects")
+        throw IOException("Too many redirects")
+    }
+
+    private suspend fun streamResponseToFile(
+        connection: HttpURLConnection,
+        destFile: File,
+        append: Boolean,
+        startBytes: Long,
+        totalBytes: Long
+    ) = withContext(Dispatchers.IO) {
+        connection.inputStream.use { input ->
+            FileOutputStream(destFile, append).use { output ->
+                val buffer = ByteArray(32 * 1024)
+                var downloaded = startBytes
+                var lastEmitTime = 0L
+                while (true) {
+                    coroutineContext.ensureActive()
+                    val read = input.read(buffer)
+                    if (read < 0) break
+                    output.write(buffer, 0, read)
+                    downloaded += read
+                    val now = System.currentTimeMillis()
+                    if (now - lastEmitTime >= 80L || (totalBytes > 0L && downloaded == totalBytes)) {
+                        lastEmitTime = now
+                        _downloadState.value = UpdateDownloadState.Downloading(
+                            downloadedBytes = downloaded,
+                            totalBytes = totalBytes
+                        )
+                    }
+                }
+                output.flush()
+                if (totalBytes > 0L && downloaded != totalBytes) {
+                    throw IOException("Incomplete download ($downloaded / $totalBytes bytes)")
+                }
+            }
+        }
     }
 
     /**
-     * Verifies SHA-256 digest and Android package compatibility (same packageName,
-     * non-downgrade versionCode, and matching signing certificate) so that in-place
-     * installation preserves all Room database data, attachments, and DataStore settings.
+     * Verifies APK archive integrity (valid ZIP structure containing AndroidManifest.xml
+     * and classes.dex), expected byte size, optional SHA-256 digest, and best-effort
+     * package compatibility so that in-place installation preserves all user data.
+     *
+     * Note: PackageManager.getPackageArchiveInfo can return null on non-.apk extensions
+     * (.part) or when parsing compileSdk/targetSdk 37 archives with GET_SIGNING_CERTIFICATES
+     * on older OS builds, so it is treated as an optional check rather than a hard failure.
      *
      * @return null if valid, or a user-facing error message if verification failed.
      */
@@ -446,6 +534,9 @@ class GitHubUpdateManager @Inject constructor(
         if (info.sizeBytes > 0L && file.length() != info.sizeBytes) {
             return context.getString(R.string.update_verify_failed)
         }
+        if (!isValidApkZipStructure(file)) {
+            return context.getString(R.string.update_verify_failed)
+        }
         if (info.sha256Hex != null) {
             val actualSha256 = sha256Hex(file)
             if (!actualSha256.equals(info.sha256Hex, ignoreCase = true)) {
@@ -454,55 +545,29 @@ class GitHubUpdateManager @Inject constructor(
         }
 
         val pm = context.packageManager
-        val flags = PackageManager.GET_SIGNING_CERTIFICATES
-        val archiveInfo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            pm.getPackageArchiveInfo(
-                file.absolutePath,
-                PackageManager.PackageInfoFlags.of(flags.toLong())
-            )
-        } else {
-            @Suppress("DEPRECATION")
-            pm.getPackageArchiveInfo(file.absolutePath, flags)
-        } ?: return context.getString(R.string.update_verify_failed)
-
-        if (archiveInfo.packageName != context.packageName) {
-            return context.getString(R.string.update_signature_mismatch)
-        }
-        val archiveVersionCode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            archiveInfo.longVersionCode
-        } else {
-            @Suppress("DEPRECATION")
-            archiveInfo.versionCode.toLong()
-        }
-        if (archiveVersionCode < BuildConfig.VERSION_CODE.toLong()) {
-            return context.getString(R.string.update_signature_mismatch)
-        }
-
-        val installedInfo = runCatching {
+        val archiveInfo = runCatching {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                pm.getPackageInfo(
-                    context.packageName,
-                    PackageManager.PackageInfoFlags.of(flags.toLong())
+                pm.getPackageArchiveInfo(
+                    file.absolutePath,
+                    PackageManager.PackageInfoFlags.of(0L)
                 )
             } else {
                 @Suppress("DEPRECATION")
-                pm.getPackageInfo(context.packageName, flags)
+                pm.getPackageArchiveInfo(file.absolutePath, 0)
             }
         }.getOrNull()
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && installedInfo != null) {
-            val archiveSigners = archiveInfo.signingInfo?.apkContentsSigners
-                ?.map { it.toCharsString() }
-                ?.toSet()
-                .orEmpty()
-            val installedSigners = installedInfo.signingInfo?.apkContentsSigners
-                ?.map { it.toCharsString() }
-                ?.toSet()
-                .orEmpty()
-            if (archiveSigners.isNotEmpty() &&
-                installedSigners.isNotEmpty() &&
-                archiveSigners != installedSigners
-            ) {
+        if (archiveInfo != null) {
+            if (archiveInfo.packageName != context.packageName) {
+                return context.getString(R.string.update_signature_mismatch)
+            }
+            val archiveVersionCode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                archiveInfo.longVersionCode
+            } else {
+                @Suppress("DEPRECATION")
+                archiveInfo.versionCode.toLong()
+            }
+            if (archiveVersionCode < BuildConfig.VERSION_CODE.toLong()) {
                 return context.getString(R.string.update_signature_mismatch)
             }
         }
@@ -533,6 +598,15 @@ class GitHubUpdateManager @Inject constructor(
         private const val GITHUB_RELEASES_DOWNLOAD_BASE =
             "https://github.com/jiegun314/lunary/releases/download"
         private const val AUTO_CHECK_INTERVAL_MS = 24L * 60L * 60L * 1000L
+        private const val MAX_DOWNLOAD_ATTEMPTS = 3
+
+        internal fun isValidApkZipStructure(file: File): Boolean =
+            runCatching {
+                ZipFile(file).use { zip ->
+                    zip.getEntry("AndroidManifest.xml") != null &&
+                        zip.getEntry("classes.dex") != null
+                }
+            }.getOrDefault(false)
 
         internal fun parseAtomFeedRelease(xml: String): ReleaseUpdateInfo? {
             val entryBlock = xml.substringAfter("<entry>", "")

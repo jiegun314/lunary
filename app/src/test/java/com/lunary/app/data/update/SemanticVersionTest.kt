@@ -1,5 +1,9 @@
 package com.lunary.app.data.update
 
+import java.io.File
+import java.io.FileOutputStream
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -48,5 +52,23 @@ class SemanticVersionTest {
         )
         assertTrue(info.releaseNotes.contains("- First item"))
         assertTrue(info.releaseNotes.contains("- Second item"))
+    }
+
+    @Test
+    fun validatesApkZipStructureEvenWithPartExtension() {
+        val tempPart = File.createTempFile("Lunary-0.9.12.apk", ".part")
+        try {
+            ZipOutputStream(FileOutputStream(tempPart)).use { zos ->
+                zos.putNextEntry(ZipEntry("AndroidManifest.xml"))
+                zos.write(byteArrayOf(1, 2, 3))
+                zos.closeEntry()
+                zos.putNextEntry(ZipEntry("classes.dex"))
+                zos.write(byteArrayOf(4, 5, 6))
+                zos.closeEntry()
+            }
+            assertTrue(GitHubUpdateManager.isValidApkZipStructure(tempPart))
+        } finally {
+            tempPart.delete()
+        }
     }
 }
