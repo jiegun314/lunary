@@ -1,9 +1,11 @@
 package com.lunary.app.ui.theme
 
+import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.sp
 import com.lunary.app.R
 
@@ -56,15 +58,22 @@ object LunaryTextStyles {
         lineHeight = 26.sp
     )
 
-    /** 纪念日天数大数字样式：Playfair Display 衬线优雅数字 */
+    /** 纪念日天数大数字样式：Playfair Display 衬线等高数字 */
     val AnniversaryNumber = TextStyle(
         fontFamily = PlayfairFontFamily,
         fontWeight = FontWeight.SemiBold,
+        fontFeatureSettings = "lnum",
         letterSpacing = (-0.5).sp
     )
 
-    /** 日历日期数字：Playfair 衬线数字，古典且辨识度极佳 */
+    /** 日历日期数字：Playfair 衬线等高数字（lnum），去除了额外字体上下留白以保持与两侧标记居中对齐 */
     val CalendarDayNumber = TextStyle(
-        fontFamily = PlayfairFontFamily
+        fontFamily = PlayfairFontFamily,
+        fontFeatureSettings = "lnum",
+        platformStyle = PlatformTextStyle(includeFontPadding = false),
+        lineHeightStyle = LineHeightStyle(
+            alignment = LineHeightStyle.Alignment.Center,
+            trim = LineHeightStyle.Trim.Both
+        )
     )
 }

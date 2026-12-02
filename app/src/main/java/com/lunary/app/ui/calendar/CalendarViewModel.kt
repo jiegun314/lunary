@@ -33,6 +33,7 @@ data class CalendarUiState(
     val selectedEvents: List<Event>,
     val allLetters: List<Letter> = emptyList(),
     val selectedLetters: List<Letter> = emptyList(),
+    val letterSenderDotColors: Map<String, Int> = emptyMap(),
     val categories: List<Category> = emptyList(),
     val firstDayOfWeek: DayOfWeek = DayOfWeek.MONDAY,
     val leapDayPolicy: LeapDayPolicy = LeapDayPolicy.FEBRUARY_28,
@@ -88,6 +89,7 @@ class CalendarViewModel @Inject constructor(
             showLunarCalendar = settings.showLunarCalendar,
             showChineseHolidays = settings.showChineseHolidays,
             showWesternHolidays = settings.showWesternHolidays,
+            letterSenderDotColors = settings.letterSenderDotColors,
             viewMode = mode
         )
     }.combine(letterRepository.observeLetters()) { calendar, letters ->

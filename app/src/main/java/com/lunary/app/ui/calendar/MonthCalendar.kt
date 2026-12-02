@@ -33,7 +33,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.lunary.app.ui.LunarDate
 import androidx.compose.ui.unit.sp
-import com.lunary.app.ui.theme.PlayfairFontFamily
+import com.lunary.app.ui.theme.LunaryTextStyles
 import com.lunary.app.ui.weekdayShort
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -79,6 +79,7 @@ fun MonthGrid(
     modifier: Modifier = Modifier,
     letterDates: Set<LocalDate> = emptySet(),
     letterCountsByDate: Map<LocalDate, Int> = emptyMap(),
+    letterDotColorsByDate: Map<LocalDate, List<Int>> = emptyMap(),
     showLunarCalendar: Boolean = true,
     showChineseHolidays: Boolean = true,
     showWesternHolidays: Boolean = true
@@ -115,6 +116,7 @@ fun MonthGrid(
                         today = date == today,
                         eventColors = eventColorsByDate[date].orEmpty(),
                         letterCount = letterCount,
+                        letterDotColors = letterDotColorsByDate[date].orEmpty(),
                         lunarText = lunarLabels[date].orEmpty(),
                         holidayText = holidayLabels[date],
                         cellSize = rowHeight,
@@ -135,6 +137,7 @@ private fun DayCell(
     today: Boolean,
     eventColors: List<Int>,
     letterCount: Int,
+    letterDotColors: List<Int> = emptyList(),
     lunarText: String,
     holidayText: String? = null,
     cellSize: Dp,
@@ -202,6 +205,7 @@ private fun DayCell(
                     muted = !inMonth,
                     eventColors = eventColors,
                     letterCount = letterCount,
+                    letterDotColors = letterDotColors,
                     maxSegments = 3,
                     maxDots = 4,
                     sideSlotWidth = 8.dp
@@ -209,9 +213,9 @@ private fun DayCell(
                     Text(
                         text = date.dayOfMonth.toString(),
                         color = contentColor,
-                        fontSize = (17.5f * textScale / fontScale).sp,
-                        lineHeight = (19f * textScale / fontScale).sp,
-                        fontFamily = PlayfairFontFamily,
+                        style = LunaryTextStyles.CalendarDayNumber,
+                        fontSize = (20f * textScale / fontScale).sp,
+                        lineHeight = (22f * textScale / fontScale).sp,
                         fontWeight = if (selected || today) FontWeight.SemiBold else FontWeight.Medium
                     )
                 }

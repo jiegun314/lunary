@@ -56,7 +56,8 @@ data class AppSettings(
     val hideNotificationContent: Boolean = true,
     val autoCheckUpdates: Boolean = true,
     val lastUpdateCheckMillis: Long = 0L,
-    val skippedUpdateVersion: String? = null
+    val skippedUpdateVersion: String? = null,
+    val letterSenderDotColors: Map<String, Int> = emptyMap()
 ) {
     fun firstDayOfWeek(locale: java.util.Locale = java.util.Locale.SIMPLIFIED_CHINESE): DayOfWeek =
         when (weekStart) {
@@ -95,6 +96,7 @@ class SettingsRepository @Inject constructor(
         val autoCheckUpdates = booleanPreferencesKey("auto_check_updates")
         val lastUpdateCheckMillis = longPreferencesKey("last_update_check_millis")
         val skippedUpdateVersion = stringPreferencesKey("skipped_update_version")
+        val letterSenderDotColors = stringPreferencesKey("letter_sender_dot_colors")
     }
 
     val settings: Flow<AppSettings> = context.settingsDataStore.data.map { prefs ->
@@ -118,7 +120,8 @@ class SettingsRepository @Inject constructor(
             hideNotificationContent = prefs[Keys.hideNotificationContent] ?: true,
             autoCheckUpdates = prefs[Keys.autoCheckUpdates] ?: true,
             lastUpdateCheckMillis = prefs[Keys.lastUpdateCheckMillis] ?: 0L,
-            skippedUpdateVersion = prefs[Keys.skippedUpdateVersion]
+            skippedUpdateVersion = prefs[Keys.skippedUpdateVersion],
+            letterSenderDotColors = decodeSenderDotColors(prefs[Keys.letterSenderDotColors])
         )
     }
 
@@ -214,6 +217,48 @@ class SettingsRepository @Inject constructor(
         } else {
             prefs[Keys.skippedUpdateVersion] = version
         }
+    }
+
+    suspend fun setLetterSenderDotColor(sender: String, colorArgb: Int?) {
+        val normalized = sender.trim()
+        if (normalized.isEmpty()) return
+        edit { prefs ->
+            val updated = decodeSenderDotColors(prefs[Keys.letterSenderDotColors]).toMutableMap()
+            if (colorArgb == null) {
+                updated.remove(normalized)
+            } else {
+                updated[normalized] = colorArgb
+            }
+            if (updated.isEmpty()) {
+                prefs.remove(Keys.letterSenderDotColors)
+            } else {
+                prefs[Keys.letterSenderDotColors] = encodeSenderDotColors(updated)
+            }
+        }
+    }
+
+    private fun decodeSenderDotColors(raw: String?): Map<String, Int> {
+        if (raw.isNullOrBlank()) return emptyMap()
+        return runCatching {
+            val json = org.json.JSONObject(raw)
+            buildMap {
+                val keys = json.keys()
+                while (keys.hasNext()) {
+                    val key = keys.next().trim()
+                    if (key.isNotEmpty() && !json.isNull(key)) {
+                        put(key, json.getInt(key))
+                    }
+                }
+            }
+        }.getOrDefault(emptyMap())
+    }
+
+    private fun encodeSenderDotColors(colors: Map<String, Int>): String {
+        val json = org.json.JSONObject()
+        colors.forEach { (sender, argb) ->
+            json.put(sender, argb)
+        }
+        return json.toString()
     }
 
     private suspend fun edit(block: (androidx.datastore.preferences.core.MutablePreferences) -> Unit) {

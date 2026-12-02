@@ -274,6 +274,14 @@
     <string name="settings_show_chinese_holidays_desc">Includes Spring Festival, Mid-Autumn, National Day, etc.</string>
     <string name="settings_show_western_holidays">Western Holidays</string>
     <string name="settings_show_western_holidays_desc">Includes Christmas, Halloween, Thanksgiving, Mother\'s Day, etc.</string>
+    <string name="settings_letter_sender_colors">Letter Sender Dot Colors</string>
+    <string name="settings_letter_sender_colors_desc">Customize calendar dot colors by letter sender</string>
+    <string name="settings_letter_sender_colors_default">Default</string>
+    <string name="settings_letter_sender_colors_count">%1$d configured</string>
+    <string name="settings_letter_sender_colors_empty">No letter senders yet. Senders will appear here automatically after writing letters, or add one below.</string>
+    <string name="settings_letter_sender_add_hint">Enter sender name</string>
+    <string name="settings_letter_sender_add_action">Add</string>
+    <string name="settings_letter_sender_reset_default">Reset to default purple</string>
     <string name="holiday_label">Holiday</string>
     <string name="settings_leap_day_desc">Display mode for Feb 29 on non-leap years</string>
     <string name="settings_backup_restore">Backup &amp; Restore</string>

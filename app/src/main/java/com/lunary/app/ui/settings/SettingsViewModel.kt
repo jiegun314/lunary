@@ -12,10 +12,12 @@ import com.lunary.app.data.update.GitHubUpdateManager
 import com.lunary.app.data.update.ReleaseUpdateInfo
 import com.lunary.app.data.update.UpdateCheckResult
 import com.lunary.app.domain.model.LeapDayPolicy
+import com.lunary.app.domain.repository.LetterRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -23,7 +25,8 @@ import kotlinx.coroutines.launch
 class SettingsViewModel @Inject constructor(
     private val repository: SettingsRepository,
     private val appLockManager: AppLockManager,
-    private val updateManager: GitHubUpdateManager
+    private val updateManager: GitHubUpdateManager,
+    letterRepository: LetterRepository
 ) : ViewModel() {
 
     val lockState = appLockManager.state
@@ -34,6 +37,19 @@ class SettingsViewModel @Inject constructor(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
         initialValue = AppSettings()
+    )
+
+    val letterSenders: StateFlow<List<String>> = combine(
+        letterRepository.observeLetters(),
+        repository.settings
+    ) { letters, currentSettings ->
+        val fromLetters = letters.map { it.sender.trim() }.filter { it.isNotEmpty() }
+        val fromSettings = currentSettings.letterSenderDotColors.keys
+        (fromLetters + fromSettings).distinct()
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = emptyList()
     )
 
     fun setThemeMode(mode: ThemeMode) = viewModelScope.launch {
@@ -66,6 +82,10 @@ class SettingsViewModel @Inject constructor(
 
     fun setShowWesternHolidays(show: Boolean) = viewModelScope.launch {
         repository.setShowWesternHolidays(show)
+    }
+
+    fun setLetterSenderDotColor(sender: String, colorArgb: Int?) = viewModelScope.launch {
+        repository.setLetterSenderDotColor(sender, colorArgb)
     }
 
     fun enableLock(pin: String, onResult: (Boolean) -> Unit) = viewModelScope.launch {

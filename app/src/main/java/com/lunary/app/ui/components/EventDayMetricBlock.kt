@@ -124,7 +124,7 @@ fun EventDayMetricBlock(
                     } else {
                         metric.days.toString()
                     },
-                    style = numberStyle.copy(fontFeatureSettings = "tnum"),
+                    style = numberStyle.copy(fontFeatureSettings = "lnum, tnum"),
                     color = numberColor,
                     textAlign = textAlign,
                     maxLines = 1

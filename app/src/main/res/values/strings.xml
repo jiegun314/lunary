@@ -274,6 +274,14 @@
     <string name="settings_show_chinese_holidays_desc">包含春节、中秋、端午、国庆等</string>
     <string name="settings_show_western_holidays">欧美重要节日</string>
     <string name="settings_show_western_holidays_desc">包含圣诞节、万圣节、感恩节、母亲节等</string>
+    <string name="settings_letter_sender_colors">信件发件人圆点颜色</string>
+    <string name="settings_letter_sender_colors_desc">根据不同发件人设置日历右侧圆点颜色</string>
+    <string name="settings_letter_sender_colors_default">默认</string>
+    <string name="settings_letter_sender_colors_count">已设置 %1$d 位</string>
+    <string name="settings_letter_sender_colors_empty">暂无信件发件人，写信后将自动显示在此，也可下方手动添加</string>
+    <string name="settings_letter_sender_add_hint">输入发件人姓名</string>
+    <string name="settings_letter_sender_add_action">添加</string>
+    <string name="settings_letter_sender_reset_default">恢复默认紫色</string>
     <string name="holiday_label">节日</string>
     <string name="settings_leap_day_desc">2 月 29 日在平年的显示方式</string>
     <string name="settings_backup_restore">备份与恢复</string>

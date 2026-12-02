@@ -7,11 +7,16 @@ import android.os.Build
 import android.provider.Settings
 import android.widget.Toast
 import androidx.annotation.StringRes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -21,8 +26,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -62,6 +69,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -82,6 +91,7 @@ import com.lunary.app.data.settings.ThemeMode
 import com.lunary.app.data.settings.WeekStart
 import com.lunary.app.data.update.UpdateCheckResult
 import com.lunary.app.domain.model.LeapDayPolicy
+import com.lunary.app.ui.calendar.DEFAULT_LETTER_DOT_COLOR_ARGB
 import com.lunary.app.ui.components.BrandLockup
 
 private enum class SettingsGroup(@StringRes val titleRes: Int) {
@@ -106,10 +116,12 @@ fun SettingsScreen(
     viewModel: SettingsViewModel = hiltViewModel()
 ) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
+    val letterSenders by viewModel.letterSenders.collectAsStateWithLifecycle()
     val lock by viewModel.lockState.collectAsStateWithLifecycle()
     var showPinSetup by rememberSaveable { mutableStateOf(false) }
     var showPinDisable by rememberSaveable { mutableStateOf(false) }
     var showPinChange by rememberSaveable { mutableStateOf(false) }
+    var showLetterSenderColors by rememberSaveable { mutableStateOf(false) }
     var selectedGroup by rememberSaveable { mutableIntStateOf(0) }
     val context = LocalContext.current
     val versionName = remember(context) {
@@ -205,7 +217,8 @@ fun SettingsScreen(
                                     onManageTags = onManageTags,
                                     onRequestEnableLock = { showPinSetup = true },
                                     onRequestDisableLock = { showPinDisable = true },
-                                    onRequestChangePin = { showPinChange = true }
+                                    onRequestChangePin = { showPinChange = true },
+                                    onOpenLetterSenderColors = { showLetterSenderColors = true }
                                 )
                             }
                         }
@@ -246,7 +259,8 @@ fun SettingsScreen(
                                     onManageTags = onManageTags,
                                     onRequestEnableLock = { showPinSetup = true },
                                     onRequestDisableLock = { showPinDisable = true },
-                                    onRequestChangePin = { showPinChange = true }
+                                    onRequestChangePin = { showPinChange = true },
+                                    onOpenLetterSenderColors = { showLetterSenderColors = true }
                                 )
                             }
                         }
@@ -275,6 +289,14 @@ fun SettingsScreen(
             onChange = { current, newPin, onResult ->
                 viewModel.changePin(current, newPin, onResult)
             }
+        )
+    }
+    if (showLetterSenderColors) {
+        LetterSenderColorsDialog(
+            senders = letterSenders,
+            configuredColors = settings.letterSenderDotColors,
+            onSetColor = viewModel::setLetterSenderDotColor,
+            onDismiss = { showLetterSenderColors = false }
         )
     }
 }
@@ -326,7 +348,8 @@ private fun SettingsGroupContent(
     onManageTags: () -> Unit,
     onRequestEnableLock: () -> Unit,
     onRequestDisableLock: () -> Unit,
-    onRequestChangePin: () -> Unit
+    onRequestChangePin: () -> Unit,
+    onOpenLetterSenderColors: () -> Unit
 ) {
     var showHelp by rememberSaveable { mutableStateOf(false) }
     var showPrivacy by rememberSaveable { mutableStateOf(false) }
@@ -413,6 +436,21 @@ private fun SettingsGroupContent(
                 description = stringResource(R.string.settings_show_western_holidays_desc),
                 checked = settings.showWesternHolidays,
                 onCheckedChange = viewModel::setShowWesternHolidays
+            )
+            SettingsDivider()
+            val senderColorSummary = if (settings.letterSenderDotColors.isEmpty()) {
+                stringResource(R.string.settings_letter_sender_colors_default)
+            } else {
+                stringResource(
+                    R.string.settings_letter_sender_colors_count,
+                    settings.letterSenderDotColors.size
+                )
+            }
+            SettingsNavigationRow(
+                title = stringResource(R.string.settings_letter_sender_colors),
+                description = stringResource(R.string.settings_letter_sender_colors_desc),
+                trailingText = senderColorSummary,
+                onClick = onOpenLetterSenderColors
             )
         }
 
@@ -954,5 +992,185 @@ private fun PinField(label: String, value: String, onValueChange: (String) -> Un
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
         visualTransformation = PasswordVisualTransformation(),
         modifier = Modifier.fillMaxWidth()
+    )
+}
+
+private val letterDotColorPalette = listOf(
+    DEFAULT_LETTER_DOT_COLOR_ARGB,
+    0xFFE91E63.toInt(),
+    0xFFE53935.toInt(),
+    0xFFFF9800.toInt(),
+    0xFF4CAF50.toInt(),
+    0xFF00BCD4.toInt(),
+    0xFF2196F3.toInt(),
+    0xFF9C27B0.toInt(),
+    0xFF795548.toInt(),
+    0xFF607D8B.toInt()
+)
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun LetterSenderColorsDialog(
+    senders: List<String>,
+    configuredColors: Map<String, Int>,
+    onSetColor: (String, Int?) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var selectedSender by remember { mutableStateOf(senders.firstOrNull()) }
+    var newSenderName by remember { mutableStateOf("") }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.settings_letter_sender_colors)) },
+        text = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                if (senders.isEmpty()) {
+                    Text(
+                        text = stringResource(R.string.settings_letter_sender_colors_empty),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                } else {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        senders.forEach { sender ->
+                            val customColor = configuredColors[sender]
+                            val displayColor = Color(customColor ?: DEFAULT_LETTER_DOT_COLOR_ARGB)
+                            val isSelected = selectedSender == sender
+                            Surface(
+                                shape = MaterialTheme.shapes.medium,
+                                color = if (isSelected) {
+                                    MaterialTheme.colorScheme.secondaryContainer
+                                } else {
+                                    MaterialTheme.colorScheme.surfaceContainerLow
+                                },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        selectedSender = if (isSelected) null else sender
+                                    }
+                            ) {
+                                Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(12.dp)
+                                                .clip(CircleShape)
+                                                .background(displayColor)
+                                        )
+                                        Text(
+                                            text = sender,
+                                            style = MaterialTheme.typography.bodyLarge,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                        if (customColor == null) {
+                                            Text(
+                                                text = stringResource(R.string.settings_letter_sender_colors_default),
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
+                                    }
+                                    if (isSelected) {
+                                        Spacer(Modifier.height(10.dp))
+                                        FlowRow(
+                                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                                        ) {
+                                            letterDotColorPalette.forEach { option ->
+                                                val isChosen = (customColor ?: DEFAULT_LETTER_DOT_COLOR_ARGB) == option
+                                                Box(
+                                                    modifier = Modifier
+                                                        .size(28.dp)
+                                                        .clip(CircleShape)
+                                                        .background(Color(option))
+                                                        .then(
+                                                            if (isChosen) {
+                                                                Modifier.border(
+                                                                    2.dp,
+                                                                    MaterialTheme.colorScheme.onSurface,
+                                                                    CircleShape
+                                                                )
+                                                            } else {
+                                                                Modifier
+                                                            }
+                                                        )
+                                                        .clickable {
+                                                            onSetColor(
+                                                                sender,
+                                                                if (option == DEFAULT_LETTER_DOT_COLOR_ARGB) null else option
+                                                            )
+                                                        },
+                                                    contentAlignment = Alignment.Center
+                                                ) {
+                                                    if (isChosen) {
+                                                        Box(
+                                                            modifier = Modifier
+                                                                .size(10.dp)
+                                                                .clip(CircleShape)
+                                                                .background(Color.White)
+                                                        )
+                                                    }
+                                                }
+                                            }
+                                        }
+                                        if (customColor != null) {
+                                            TextButton(
+                                                onClick = { onSetColor(sender, null) },
+                                                contentPadding = PaddingValues(horizontal = 4.dp),
+                                                modifier = Modifier.padding(top = 4.dp)
+                                            ) {
+                                                Text(stringResource(R.string.settings_letter_sender_reset_default))
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OutlinedTextField(
+                        value = newSenderName,
+                        onValueChange = { newSenderName = it },
+                        placeholder = { Text(stringResource(R.string.settings_letter_sender_add_hint)) },
+                        singleLine = true,
+                        modifier = Modifier.weight(1f)
+                    )
+                    TextButton(
+                        onClick = {
+                            val trimmed = newSenderName.trim()
+                            if (trimmed.isNotEmpty()) {
+                                val nextColor = letterDotColorPalette.firstOrNull { it != DEFAULT_LETTER_DOT_COLOR_ARGB }
+                                    ?: DEFAULT_LETTER_DOT_COLOR_ARGB
+                                onSetColor(trimmed, configuredColors[trimmed] ?: nextColor)
+                                selectedSender = trimmed
+                                newSenderName = ""
+                            }
+                        },
+                        enabled = newSenderName.isNotBlank()
+                    ) {
+                        Text(stringResource(R.string.settings_letter_sender_add_action))
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.close))
+            }
+        }
     )
 }

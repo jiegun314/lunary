@@ -75,8 +75,8 @@ import com.lunary.app.ui.formatMonthDay
 import com.lunary.app.ui.formatMonthTitle
 import com.lunary.app.ui.formatSelectedDate
 import com.lunary.app.ui.LunarDate
+import com.lunary.app.ui.theme.LunaryTextStyles
 import com.lunary.app.ui.theme.LxgwWenKaiFontFamily
-import com.lunary.app.ui.theme.PlayfairFontFamily
 import com.lunary.app.ui.weekdayShort
 import java.time.LocalDate
 import java.time.YearMonth
@@ -562,6 +562,16 @@ private fun MonthView(
     val letterCounts = remember(dates, state.allLetters) {
         state.allLetters.groupingBy { it.date }.eachCount()
     }
+    val letterDotColorsByDate = remember(dates, state.allLetters, state.letterSenderDotColors) {
+        state.allLetters
+            .sortedBy { it.timeMinutes }
+            .groupBy { it.date }
+            .mapValues { (_, letters) ->
+                letters.map { letter ->
+                    state.letterSenderDotColors[letter.sender.trim()] ?: DEFAULT_LETTER_DOT_COLOR_ARGB
+                }
+            }
+    }
     WeekdayHeader(
         firstDayOfWeek = state.firstDayOfWeek,
         modifier = Modifier.padding(horizontal = 0.dp, vertical = 4.dp)
@@ -582,6 +592,7 @@ private fun MonthView(
             eventColorsByDate = eventColors,
             letterDates = letterCounts.keys,
             letterCountsByDate = letterCounts,
+            letterDotColorsByDate = letterDotColorsByDate,
             firstDayOfWeek = state.firstDayOfWeek,
             cellSize = cellSize,
             showLunarCalendar = state.showLunarCalendar,
@@ -612,7 +623,13 @@ private fun WeekView(
                 .filter { DayMath.occursOn(it, date, state.leapDayPolicy) }
                 .map { it.colorArgb }
             val count = colors.size
-            val letterCount = state.allLetters.count { it.date == date }
+            val dayLetters = state.allLetters
+                .filter { it.date == date }
+                .sortedBy { it.timeMinutes }
+            val letterCount = dayLetters.size
+            val letterDotColors = dayLetters.map { letter ->
+                state.letterSenderDotColors[letter.sender.trim()] ?: DEFAULT_LETTER_DOT_COLOR_ARGB
+            }
             val hasLetter = letterCount > 0
             val description = stringResource(
                 when {
@@ -654,16 +671,16 @@ private fun WeekView(
                     muted = false,
                     eventColors = colors,
                     letterCount = letterCount,
+                    letterDotColors = letterDotColors,
                     maxSegments = 3,
                     maxDots = 4,
                     sideSlotWidth = 8.dp
                 ) {
                     Text(
                         text = date.dayOfMonth.toString(),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontFamily = PlayfairFontFamily,
-                        fontSize = (18f * textScale / fontScale).sp,
-                        lineHeight = (24f * textScale / fontScale).sp,
+                        style = LunaryTextStyles.CalendarDayNumber,
+                        fontSize = (20.5f * textScale / fontScale).sp,
+                        lineHeight = (23f * textScale / fontScale).sp,
                         fontWeight = FontWeight.SemiBold,
                         color = if (selected) MaterialTheme.colorScheme.onPrimary
                         else MaterialTheme.colorScheme.onSurface
@@ -698,9 +715,7 @@ private fun DaySummary(state: CalendarUiState) {
             )
             Text(
                 text = state.selectedDate.dayOfMonth.toString(),
-                style = MaterialTheme.typography.displaySmall.copy(
-                    fontFamily = PlayfairFontFamily
-                ),
+                style = MaterialTheme.typography.displaySmall.merge(LunaryTextStyles.CalendarDayNumber),
                 fontWeight = FontWeight.SemiBold
             )
             Text(
