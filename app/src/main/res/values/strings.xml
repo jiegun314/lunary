@@ -129,6 +129,8 @@
     <string name="theme_system">跟随系统</string>
     <string name="theme_light">浅色</string>
     <string name="theme_dark">深色</string>
+    <string name="switch_to_light_mode">切换为浅色模式</string>
+    <string name="switch_to_dark_mode">切换为深色模式</string>
     <string name="dynamic_color">动态取色（Material You）</string>
     <string name="dynamic_color_hint">Android 12 及以上从壁纸取色</string>
     <string name="week_start">一周起始</string>

@@ -1,8 +1,10 @@
 package com.lunary.app.ui.editor
 
+import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -11,6 +13,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -21,6 +24,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -38,6 +43,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Face
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
@@ -63,18 +69,24 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.unit.dp
@@ -82,17 +94,23 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lunary.app.R
+import com.lunary.app.data.attachment.AttachmentDraft
 import com.lunary.app.domain.model.Attachment
 import com.lunary.app.domain.model.DateMode
 import com.lunary.app.domain.model.EmojiCatalog
 import com.lunary.app.domain.model.PickedLocation
 import com.lunary.app.domain.text.TextLimits
+import com.lunary.app.ui.detail.AttachmentViewerDialog
+import com.lunary.app.ui.detail.decodeOrientedBitmap
 import com.lunary.app.ui.formatDate
 import com.lunary.app.ui.formatMonthDay
 import com.lunary.app.ui.weekdayLong
 import com.lunary.app.ui.location.LocationMapPreview
 import com.lunary.app.ui.location.LocationPickerDialog
+import java.io.File
 import java.time.Instant
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.time.ZoneOffset
 
@@ -128,6 +146,11 @@ fun EditorScreen(
     var showDeleteDialog by remember { mutableStateOf(false) }
     var editingLocationIndex by remember { mutableStateOf<Int?>(null) }
     var showEmojiPicker by remember { mutableStateOf(false) }
+    var viewerIndex by remember { mutableStateOf<Int?>(null) }
+
+    val viewerAttachments = remember(existingAttachments, pendingAttachments) {
+        existingAttachments + pendingAttachments.map { it.toPreviewAttachment() }
+    }
     val selectedEmoji = form.emoji
     val emojiAction = stringResource(
         if (selectedEmoji == null) R.string.editor_emoji_add
@@ -528,37 +551,39 @@ fun EditorScreen(
                             modifier = Modifier.padding(start = 16.dp),
                             color = MaterialTheme.colorScheme.outlineVariant
                         )
-                        existingAttachments.forEachIndexed { index, attachment ->
-                            EditableAttachmentRow(
-                                name = attachment.displayName,
-                                sizeBytes = attachment.sizeBytes,
-                                enabled = !saving && !deleting,
-                                onDelete = { viewModel.removeExistingAttachment(attachment) }
-                            )
-                            if (index != existingAttachments.lastIndex || pendingAttachments.isNotEmpty()) {
-                                HorizontalDivider(
-                                    modifier = Modifier.padding(start = 16.dp),
-                                    color = MaterialTheme.colorScheme.outlineVariant
-                                )
-                            }
-                        }
-                        pendingAttachments.forEachIndexed { index, draft ->
-                            EditableAttachmentRow(
-                                name = draft.displayName,
-                                sizeBytes = draft.sizeBytes,
-                                enabled = !saving && !deleting,
-                                onDelete = { viewModel.removeAttachment(draft.uri) }
-                            )
-                            if (index != pendingAttachments.lastIndex) {
-                                HorizontalDivider(
-                                    modifier = Modifier.padding(start = 16.dp),
-                                    color = MaterialTheme.colorScheme.outlineVariant
-                                )
-                            }
-                        }
+                        EditorAttachmentGallery(
+                            existingAttachments = existingAttachments,
+                            pendingAttachments = pendingAttachments,
+                            fileFor = viewModel::fileFor,
+                            enabled = !saving && !deleting,
+                            onOpen = { index -> viewerIndex = index },
+                            onDeleteExisting = viewModel::removeExistingAttachment,
+                            onDeletePending = { draft -> viewModel.removeAttachment(draft.uri) }
+                        )
                     }
                 }
             }
+        }
+    }
+
+    viewerIndex?.let { initial ->
+        if (viewerAttachments.isNotEmpty()) {
+            AttachmentViewerDialog(
+                attachments = viewerAttachments,
+                initialIndex = initial.coerceIn(0, viewerAttachments.lastIndex),
+                fileFor = { attachment ->
+                    if (attachment.id.startsWith(PENDING_ATTACHMENT_PREFIX)) null
+                    else viewModel.fileFor(attachment)
+                },
+                contentUri = { attachment ->
+                    if (attachment.id.startsWith(PENDING_ATTACHMENT_PREFIX)) {
+                        attachment.persistedUri?.let(Uri::parse)
+                    } else {
+                        viewModel.contentUri(attachment)
+                    }
+                },
+                onDismiss = { viewerIndex = null }
+            )
         }
     }
 
@@ -764,40 +789,159 @@ private fun formatFileSize(bytes: Long): String = when {
     else -> "$bytes B"
 }
 
+private const val PENDING_ATTACHMENT_PREFIX = "pending:"
+
+private fun AttachmentDraft.toPreviewAttachment(): Attachment = Attachment(
+    id = "$PENDING_ATTACHMENT_PREFIX$uri",
+    eventId = "",
+    displayName = displayName,
+    mimeType = mimeType,
+    sizeBytes = sizeBytes,
+    storageKind = "INTERNAL",
+    relativePath = null,
+    persistedUri = uri.toString(),
+    checksum = null,
+    createdAt = Instant.EPOCH,
+    updatedAt = Instant.EPOCH
+)
+
 @Composable
-private fun EditableAttachmentRow(
-    name: String,
-    sizeBytes: Long,
+private fun EditorAttachmentGallery(
+    existingAttachments: List<Attachment>,
+    pendingAttachments: List<AttachmentDraft>,
+    fileFor: (Attachment) -> File?,
     enabled: Boolean,
+    onOpen: (Int) -> Unit,
+    onDeleteExisting: (Attachment) -> Unit,
+    onDeletePending: (AttachmentDraft) -> Unit
+) {
+    val existingCount = existingAttachments.size
+    LazyRow(
+        modifier = Modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        itemsIndexed(
+            items = existingAttachments,
+            key = { _, item -> "existing:${item.id}" }
+        ) { index, attachment ->
+            val file = remember(attachment.id) { fileFor(attachment) }
+            EditorAttachmentCard(
+                displayName = attachment.displayName,
+                mimeType = attachment.mimeType,
+                file = file,
+                uri = null,
+                enabled = enabled,
+                onOpen = { onOpen(index) },
+                onDelete = { onDeleteExisting(attachment) }
+            )
+        }
+        itemsIndexed(
+            items = pendingAttachments,
+            key = { _, draft -> "pending:${draft.uri}" }
+        ) { index, draft ->
+            EditorAttachmentCard(
+                displayName = draft.displayName,
+                mimeType = draft.mimeType,
+                file = null,
+                uri = draft.uri,
+                enabled = enabled,
+                onOpen = { onOpen(existingCount + index) },
+                onDelete = { onDeletePending(draft) }
+            )
+        }
+    }
+}
+
+@Composable
+private fun EditorAttachmentCard(
+    displayName: String,
+    mimeType: String,
+    file: File?,
+    uri: Uri?,
+    enabled: Boolean,
+    onOpen: () -> Unit,
     onDelete: () -> Unit
 ) {
-    Row(
+    val isImage = mimeType.startsWith("image/")
+    Surface(
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
         modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 64.dp)
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically
+            .width(200.dp)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onOpen)
     ) {
-        Column(Modifier.weight(1f)) {
-            Text(
-                text = name,
-                style = MaterialTheme.typography.bodyLarge
-            )
-            Text(
-                text = formatFileSize(sizeBytes),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-        IconButton(
-            onClick = onDelete,
-            enabled = enabled
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(120.dp)
+                .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+            contentAlignment = Alignment.Center
         ) {
-            Icon(
-                Icons.Default.Delete,
-                contentDescription = stringResource(R.string.editor_remove_attachment)
-            )
+            if (isImage && (file != null || uri != null)) {
+                EditorImageThumbnail(file = file, uri = uri)
+            } else {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    modifier = Modifier.padding(horizontal = 12.dp)
+                ) {
+                    Icon(
+                        Icons.Default.PlayArrow,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(36.dp)
+                    )
+                    Text(
+                        text = displayName,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+
+            IconButton(
+                onClick = onDelete,
+                enabled = enabled,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(4.dp)
+                    .size(32.dp)
+                    .clip(CircleShape)
+                    .background(Color.Black.copy(alpha = 0.5f))
+            ) {
+                Icon(
+                    Icons.Default.Close,
+                    contentDescription = stringResource(R.string.editor_remove_attachment),
+                    tint = Color.White,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
         }
+    }
+}
+
+@Composable
+private fun EditorImageThumbnail(file: File?, uri: Uri?) {
+    val context = LocalContext.current
+    val bitmap by produceState<ImageBitmap?>(null, file?.path, uri) {
+        value = withContext(Dispatchers.IO) {
+            when {
+                file != null -> decodeOrientedBitmap(file, inSampleSize = 4)?.asImageBitmap()
+                uri != null -> decodeOrientedBitmap(context, uri, inSampleSize = 4)?.asImageBitmap()
+                else -> null
+            }
+        }
+    }
+    bitmap?.let {
+        Image(
+            bitmap = it,
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize()
+        )
     }
 }
 

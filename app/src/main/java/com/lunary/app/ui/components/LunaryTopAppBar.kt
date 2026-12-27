@@ -1,8 +1,6 @@
 package com.lunary.app.ui.components
 
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -10,10 +8,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -27,6 +28,17 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.lunary.app.R
+
+/**
+ * Quick theme toggle action supplied at the app root so every top-level
+ * destination bar displays the toggle directly to the left of Settings.
+ */
+data class ThemeToggleState(
+    val isDark: Boolean,
+    val onToggle: () -> Unit
+)
+
+val LocalThemeToggle = staticCompositionLocalOf<ThemeToggleState?> { null }
 
 /**
  * Shared top bar for the three top-level destinations.
@@ -48,21 +60,11 @@ fun LunaryTopAppBar(
     val heightDp = with(density) { windowInfo.containerSize.height.toDp() }
     val compact = widthDp < 600.dp || heightDp < 480.dp
     val appName = stringResource(R.string.app_name)
-    val logoSize = 28.dp * density.fontScale.coerceIn(1f, 1.3f)
-    val titleStyle = MaterialTheme.typography.titleMedium
-    val wordmarkStyle = titleStyle.copy(
+    val logoSize = 30.dp * density.fontScale.coerceIn(1f, 1.25f)
+    val pageTitleStyle = MaterialTheme.typography.titleLarge.copy(
         fontWeight = FontWeight.SemiBold,
         color = MaterialTheme.colorScheme.onSurface
     )
-    val pageTitleStyle = (if (compact) {
-        titleStyle
-    } else {
-        MaterialTheme.typography.titleLarge
-    }).copy(
-        fontWeight = FontWeight.Medium,
-        color = MaterialTheme.colorScheme.onSurface
-    )
-    val separatorColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f)
     val titleContent: @Composable () -> Unit = {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -78,20 +80,7 @@ fun LunaryTopAppBar(
                         .size(logoSize)
                         .clip(CircleShape)
                 )
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    text = appName,
-                    style = wordmarkStyle,
-                    maxLines = 1
-                )
-                Spacer(Modifier.width(6.dp))
-                Box(
-                    modifier = Modifier
-                        .size(4.dp)
-                        .clip(CircleShape)
-                        .background(separatorColor)
-                )
-                Spacer(Modifier.width(6.dp))
+                Spacer(Modifier.width(10.dp))
             }
             Text(
                 text = title,
@@ -104,6 +93,22 @@ fun LunaryTopAppBar(
     TopAppBar(
         modifier = modifier,
         title = titleContent,
-        actions = actions
+        actions = {
+            LocalThemeToggle.current?.let { themeToggle ->
+                IconButton(onClick = themeToggle.onToggle) {
+                    Icon(
+                        painter = painterResource(
+                            if (themeToggle.isDark) R.drawable.ic_light_mode
+                            else R.drawable.ic_dark_mode
+                        ),
+                        contentDescription = stringResource(
+                            if (themeToggle.isDark) R.string.switch_to_light_mode
+                            else R.string.switch_to_dark_mode
+                        )
+                    )
+                }
+            }
+            actions()
+        }
     )
 }

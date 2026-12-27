@@ -2,6 +2,7 @@ package com.lunary.app.ui.calendar
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -24,7 +25,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Email
-import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Settings
@@ -42,18 +42,20 @@ import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -222,17 +224,51 @@ private fun CalendarPane(
     onToday: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Column(modifier = modifier) {
-        CalendarHeaderBar(
-            state = state,
-            onShift = onShift,
-            onModeChange = onModeChange,
-            onToday = onToday
-        )
-        when (state.viewMode) {
-            CalendarViewMode.MONTH -> MonthView(state = state, onSelect = onSelect)
-            CalendarViewMode.WEEK -> WeekView(state = state, onSelect = onSelect)
-            CalendarViewMode.DAY -> DaySummary(state = state)
+    val currentOnShift by rememberUpdatedState(onShift)
+    val swipeThresholdPx = with(LocalDensity.current) { 48.dp.toPx() }
+    Surface(
+        shape = MaterialTheme.shapes.extraLarge,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        modifier = modifier.padding(horizontal = 12.dp, vertical = 4.dp)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 8.dp)
+        ) {
+            CalendarHeaderBar(
+                state = state,
+                onShift = onShift,
+                onModeChange = onModeChange,
+                onToday = onToday
+            )
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .pointerInput(swipeThresholdPx) {
+                        var totalDrag = 0f
+                        detectHorizontalDragGestures(
+                            onDragStart = { totalDrag = 0f },
+                            onDragCancel = { totalDrag = 0f },
+                            onDragEnd = {
+                                when {
+                                    totalDrag > swipeThresholdPx -> currentOnShift(-1)
+                                    totalDrag < -swipeThresholdPx -> currentOnShift(1)
+                                }
+                                totalDrag = 0f
+                            },
+                            onHorizontalDrag = { _, dragAmount ->
+                                totalDrag += dragAmount
+                            }
+                        )
+                    }
+            ) {
+                when (state.viewMode) {
+                    CalendarViewMode.MONTH -> MonthView(state = state, onSelect = onSelect)
+                    CalendarViewMode.WEEK -> WeekView(state = state, onSelect = onSelect)
+                    CalendarViewMode.DAY -> DaySummary(state = state)
+                }
+            }
         }
     }
 }
@@ -424,31 +460,38 @@ private fun ViewModeMenu(
     mode: CalendarViewMode,
     onModeChange: (CalendarViewMode) -> Unit
 ) {
-    val labels = listOf(
-        CalendarViewMode.MONTH to R.string.view_month,
-        CalendarViewMode.WEEK to R.string.view_week,
-        CalendarViewMode.DAY to R.string.view_day
+    val options = listOf(
+        Triple(CalendarViewMode.MONTH, R.string.view_month, R.drawable.ic_view_month),
+        Triple(CalendarViewMode.WEEK, R.string.view_week, R.drawable.ic_view_week),
+        Triple(CalendarViewMode.DAY, R.string.view_day, R.drawable.ic_view_day)
     )
+    val current = options.first { it.first == mode }
     var expanded by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     Box {
-        TextButton(
+        IconButton(
             onClick = { expanded = true },
-            contentPadding = PaddingValues(horizontal = 8.dp)
+            modifier = Modifier.size(40.dp)
         ) {
-            Text(stringResource(labels.first { it.first == mode }.second))
             Icon(
-                Icons.Default.KeyboardArrowDown,
-                contentDescription = null,
-                modifier = Modifier.size(18.dp)
+                painter = painterResource(current.third),
+                contentDescription = stringResource(current.second),
+                modifier = Modifier.size(22.dp)
             )
         }
         androidx.compose.material3.DropdownMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false }
         ) {
-            labels.forEach { (item, labelRes) ->
+            options.forEach { (item, labelRes, iconRes) ->
                 androidx.compose.material3.DropdownMenuItem(
                     text = { Text(stringResource(labelRes)) },
+                    leadingIcon = {
+                        Icon(
+                            painter = painterResource(iconRes),
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    },
                     onClick = {
                         onModeChange(item)
                         expanded = false
@@ -495,7 +538,7 @@ private fun CalendarHeaderBar(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
-            modifier = Modifier.widthIn(min = 68.dp),
+            modifier = Modifier.widthIn(min = 48.dp),
             contentAlignment = Alignment.CenterStart
         ) {
             ViewModeMenu(mode = state.viewMode, onModeChange = onModeChange)
@@ -530,14 +573,18 @@ private fun CalendarHeaderBar(
             }
         }
         Box(
-            modifier = Modifier.widthIn(min = 68.dp),
+            modifier = Modifier.widthIn(min = 48.dp),
             contentAlignment = Alignment.CenterEnd
         ) {
-            TextButton(
+            IconButton(
                 onClick = onToday,
-                contentPadding = PaddingValues(horizontal = 8.dp)
+                modifier = Modifier.size(40.dp)
             ) {
-                Text(stringResource(R.string.today))
+                Icon(
+                    painter = painterResource(R.drawable.ic_today),
+                    contentDescription = stringResource(R.string.today),
+                    modifier = Modifier.size(22.dp)
+                )
             }
         }
     }
@@ -648,7 +695,7 @@ private fun WeekView(
                     .clip(RoundedCornerShape(16.dp))
                     .background(
                         if (selected) MaterialTheme.colorScheme.primary
-                        else MaterialTheme.colorScheme.surfaceContainerLow
+                        else MaterialTheme.colorScheme.surface
                     )
                     .semantics {
                         contentDescription = description
@@ -693,38 +740,32 @@ private fun WeekView(
 
 @Composable
 private fun DaySummary(state: CalendarUiState) {
-    Surface(
-        shape = MaterialTheme.shapes.extraLarge,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
+    Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp, vertical = 8.dp)
+            .padding(vertical = 12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Column(
-            modifier = Modifier.padding(vertical = 12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text(
-                text = stringResource(
-                    R.string.month_title,
-                    state.selectedDate.year,
-                    state.selectedDate.monthValue
-                ),
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Text(
-                text = state.selectedDate.dayOfMonth.toString(),
-                style = MaterialTheme.typography.displaySmall.merge(LunaryTextStyles.CalendarDayNumber),
-                fontWeight = FontWeight.SemiBold
-            )
-            Text(
-                text = dayCountText(state) ?: stringResource(R.string.no_entry_count),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 8.dp)
-            )
-        }
+        Text(
+            text = stringResource(
+                R.string.month_title,
+                state.selectedDate.year,
+                state.selectedDate.monthValue
+            ),
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Text(
+            text = state.selectedDate.dayOfMonth.toString(),
+            style = MaterialTheme.typography.displaySmall.merge(LunaryTextStyles.CalendarDayNumber),
+            fontWeight = FontWeight.SemiBold
+        )
+        Text(
+            text = dayCountText(state) ?: stringResource(R.string.no_entry_count),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 8.dp)
+        )
     }
 }
 

@@ -17,17 +17,21 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
 import com.lunary.app.data.settings.AppSettings
 import com.lunary.app.data.settings.AppLanguage
 import com.lunary.app.data.settings.SettingsRepository
 import com.lunary.app.data.settings.ThemeMode
 import com.lunary.app.data.lock.AppLockManager
 import com.lunary.app.ui.LunaryRoot
+import com.lunary.app.ui.components.LocalThemeToggle
+import com.lunary.app.ui.components.ThemeToggleState
 import com.lunary.app.ui.theme.LunaryTheme
 import dagger.hilt.android.AndroidEntryPoint
 import java.util.Locale
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 
 private class LocalizedActivityContext(
     private val activity: Context,
@@ -95,7 +99,14 @@ class MainActivity : FragmentActivity() {
             val deepLinkEventId by pendingEventId.collectAsStateWithLifecycle()
 
             CompositionLocalProvider(
-                LocalContext provides localizedContext
+                LocalContext provides localizedContext,
+                LocalThemeToggle provides ThemeToggleState(
+                    isDark = darkTheme,
+                    onToggle = {
+                        val nextMode = if (darkTheme) ThemeMode.LIGHT else ThemeMode.DARK
+                        lifecycleScope.launch { settingsRepository.setThemeMode(nextMode) }
+                    }
+                )
             ) {
                 LunaryTheme(darkTheme = darkTheme, dynamicColor = settings.dynamicColor) {
                     LunaryRoot(

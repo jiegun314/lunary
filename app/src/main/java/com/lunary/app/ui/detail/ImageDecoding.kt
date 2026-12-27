@@ -1,8 +1,10 @@
 package com.lunary.app.ui.detail
 
+import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Matrix
+import android.net.Uri
 import androidx.exifinterface.media.ExifInterface
 import java.io.File
 
@@ -40,6 +42,48 @@ fun decodeOrientedBoundedImage(file: File, maxDimension: Int = 2048): Bitmap? {
     return decodeOrientedBitmap(file, sampleSize)
 }
 
+/** Decodes a content-URI image (e.g. a newly picked attachment) with EXIF orientation. */
+fun decodeOrientedBitmap(context: Context, uri: Uri, inSampleSize: Int = 1): Bitmap? {
+    val bitmap = context.contentResolver.openInputStream(uri)?.use { stream ->
+        BitmapFactory.decodeStream(
+            stream,
+            null,
+            BitmapFactory.Options().apply { this.inSampleSize = inSampleSize }
+        )
+    } ?: return null
+    val orientation = runCatching {
+        context.contentResolver.openInputStream(uri)?.use { stream ->
+            ExifInterface(stream).getAttributeInt(
+                ExifInterface.TAG_ORIENTATION,
+                ExifInterface.ORIENTATION_NORMAL
+            )
+        }
+    }.getOrNull() ?: ExifInterface.ORIENTATION_NORMAL
+    return bitmap.applyExifOrientation(orientation)
+}
+
+/** Decodes a bounded content-URI image for the full-screen viewer, applying EXIF orientation. */
+fun decodeOrientedBoundedImage(
+    context: Context,
+    uri: Uri,
+    maxDimension: Int = 2048
+): Bitmap? {
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    context.contentResolver.openInputStream(uri)?.use { stream ->
+        BitmapFactory.decodeStream(stream, null, bounds)
+    }
+    if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+
+    var sampleSize = 1
+    while (
+        bounds.outWidth / (sampleSize * 2) >= maxDimension ||
+        bounds.outHeight / (sampleSize * 2) >= maxDimension
+    ) {
+        sampleSize *= 2
+    }
+    return decodeOrientedBitmap(context, uri, sampleSize)
+}
+
 private fun Bitmap.applyExifOrientation(file: File): Bitmap {
     val orientation = runCatching {
         ExifInterface(file.path).getAttributeInt(
@@ -47,6 +91,10 @@ private fun Bitmap.applyExifOrientation(file: File): Bitmap {
             ExifInterface.ORIENTATION_NORMAL
         )
     }.getOrDefault(ExifInterface.ORIENTATION_NORMAL)
+    return applyExifOrientation(orientation)
+}
+
+private fun Bitmap.applyExifOrientation(orientation: Int): Bitmap {
 
     val matrix = Matrix()
     when (orientation) {

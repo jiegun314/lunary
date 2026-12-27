@@ -236,6 +236,10 @@ class EditorViewModel @Inject constructor(
         }
     }
 
+    fun fileFor(attachment: Attachment) = attachmentStore.fileFor(attachment)
+
+    fun contentUri(attachment: Attachment) = attachmentStore.contentUri(attachment)
+
     fun removeAttachment(uri: Uri) {
         _pendingAttachments.value = _pendingAttachments.value.filterNot { it.uri == uri }
     }

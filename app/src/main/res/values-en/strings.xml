@@ -129,6 +129,8 @@
     <string name="theme_system">System Default</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
+    <string name="switch_to_light_mode">Switch to light mode</string>
+    <string name="switch_to_dark_mode">Switch to dark mode</string>
     <string name="dynamic_color">Dynamic Color (Material You)</string>
     <string name="dynamic_color_hint">Derive palette from wallpaper on Android 12+</string>
     <string name="week_start">First Day of Week</string>

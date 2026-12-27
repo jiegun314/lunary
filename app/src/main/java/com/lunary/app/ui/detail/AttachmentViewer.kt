@@ -216,7 +216,7 @@ private fun AttachmentViewerPage(
     uri: Uri?
 ) {
     when {
-        attachment.mimeType.startsWith("image/") -> ImageViewerPage(attachment, file)
+        attachment.mimeType.startsWith("image/") -> ImageViewerPage(attachment, file, uri)
         attachment.mimeType.startsWith("video/") -> VideoViewerPage(attachment, uri)
         attachment.mimeType.startsWith("audio/") -> AudioViewerPage(attachment, uri)
         else -> UnsupportedViewerPage(attachment, uri)
@@ -224,14 +224,16 @@ private fun AttachmentViewerPage(
 }
 
 @Composable
-private fun ImageViewerPage(attachment: Attachment, file: File?) {
-    val imageState by produceState<ImageLoadState>(ImageLoadState.Loading, file?.path) {
-        value = if (file == null) {
-            ImageLoadState.Failed
-        } else {
-            withContext(Dispatchers.IO) {
-                decodeBoundedImage(file)?.let(ImageLoadState::Ready) ?: ImageLoadState.Failed
+private fun ImageViewerPage(attachment: Attachment, file: File?, uri: Uri?) {
+    val context = LocalContext.current
+    val imageState by produceState<ImageLoadState>(ImageLoadState.Loading, file?.path, uri) {
+        value = withContext(Dispatchers.IO) {
+            val bitmap = when {
+                file != null -> decodeBoundedImage(file)
+                uri != null -> decodeOrientedBoundedImage(context, uri)
+                else -> null
             }
+            bitmap?.let(ImageLoadState::Ready) ?: ImageLoadState.Failed
         }
     }
 
