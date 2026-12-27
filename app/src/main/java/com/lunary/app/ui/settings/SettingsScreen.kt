@@ -2,14 +2,21 @@ package com.lunary.app.ui.settings
 
 import android.app.AlarmManager
 import android.content.Intent
+import android.graphics.BitmapFactory
+import android.graphics.ImageDecoder
+import android.graphics.drawable.AnimatedImageDrawable
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import android.view.View
+import android.view.ViewGroup
+import android.widget.ImageView
 import android.widget.Toast
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -20,6 +27,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -42,8 +50,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -63,6 +73,7 @@ import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -80,6 +91,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -636,10 +650,28 @@ private fun SettingsGroupContent(
                     onClick = { showPrivacy = true }
                 )
                 SettingsDivider()
+                var logoTapCount by remember { mutableIntStateOf(0) }
+                var lastLogoTapMs by remember { mutableLongStateOf(0L) }
+                var showEasterEgg by remember { mutableStateOf(false) }
                 Column(
                     Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp)
                 ) {
-                    BrandLockup()
+                    Box(
+                        modifier = Modifier.clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null
+                        ) {
+                            val now = System.currentTimeMillis()
+                            logoTapCount = if (now - lastLogoTapMs > 1500L) 1 else logoTapCount + 1
+                            lastLogoTapMs = now
+                            if (logoTapCount >= 8) {
+                                logoTapCount = 0
+                                showEasterEgg = true
+                            }
+                        }
+                    ) {
+                        BrandLockup()
+                    }
                     Spacer(Modifier.height(12.dp))
                     Text(
                         text = stringResource(R.string.version_label, versionName),
@@ -657,6 +689,9 @@ private fun SettingsGroupContent(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                }
+                if (showEasterEgg) {
+                    EasterEggDialog(onDismiss = { showEasterEgg = false })
                 }
             }
             if (showHelp) {
@@ -690,6 +725,90 @@ private fun SettingsGroupContent(
                         }
                     }
                 )
+            }
+        }
+    }
+}
+
+@Composable
+private fun EasterEggDialog(onDismiss: () -> Unit) {
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            dismissOnClickOutside = false
+        )
+    ) {
+        Box(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.Center
+        ) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                Surface(
+                    shape = MaterialTheme.shapes.extraLarge,
+                    shadowElevation = 16.dp,
+                    modifier = Modifier
+                        .widthIn(max = 300.dp)
+                        .fillMaxWidth(0.75f)
+                        .aspectRatio(360f / 640f)
+                ) {
+                    AndroidView(
+                        factory = { ctx ->
+                            ImageView(ctx).apply {
+                                layoutParams = ViewGroup.LayoutParams(
+                                    ViewGroup.LayoutParams.MATCH_PARENT,
+                                    ViewGroup.LayoutParams.MATCH_PARENT
+                                )
+                                scaleType = ImageView.ScaleType.FIT_XY
+                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                                    val source = ImageDecoder.createSource(
+                                        ctx.resources,
+                                        R.raw.easter_egg
+                                    )
+                                    val drawable = ImageDecoder.decodeDrawable(source)
+                                    setImageDrawable(drawable)
+                                    val anim = drawable as? AnimatedImageDrawable
+                                    if (anim != null) {
+                                        anim.repeatCount = AnimatedImageDrawable.REPEAT_INFINITE
+                                        addOnAttachStateChangeListener(
+                                            object : View.OnAttachStateChangeListener {
+                                                override fun onViewAttachedToWindow(v: View) {
+                                                    anim.start()
+                                                }
+
+                                                override fun onViewDetachedFromWindow(v: View) {
+                                                    anim.stop()
+                                                }
+                                            }
+                                        )
+                                        if (isAttachedToWindow) {
+                                            anim.start()
+                                        } else {
+                                            post { anim.start() }
+                                        }
+                                    }
+                                } else {
+                                    ctx.resources.openRawResource(R.raw.easter_egg).use { input ->
+                                        setImageBitmap(BitmapFactory.decodeStream(input))
+                                    }
+                                }
+                            }
+                        },
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+                FilledTonalIconButton(
+                    onClick = onDismiss,
+                    modifier = Modifier.size(48.dp)
+                ) {
+                    Icon(
+                        Icons.Default.Close,
+                        contentDescription = stringResource(R.string.close)
+                    )
+                }
             }
         }
     }

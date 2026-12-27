@@ -47,7 +47,12 @@ private val LunaryLightColors = lightColorScheme(
     inverseSurface = Color(0xFF313033),
     inverseOnSurface = Color(0xFFF4EFF4),
     inversePrimary = Color(0xFFD0BCFF),
-    surfaceTint = Color(0xFF5B3F92)
+    surfaceTint = Color(0xFF5B3F92),
+    surfaceContainerLowest = Color(0xFFFFFFFF),
+    surfaceContainerLow = Color(0xFFF7F2FA),
+    surfaceContainer = Color(0xFFF3EDF7),
+    surfaceContainerHigh = Color(0xFFECE6F0),
+    surfaceContainerHighest = Color(0xFFE6E0E9)
 )
 
 private val LunaryDarkColors = darkColorScheme(
@@ -79,7 +84,12 @@ private val LunaryDarkColors = darkColorScheme(
     inverseSurface = Color(0xFFE6E1E5),
     inverseOnSurface = Color(0xFF313033),
     inversePrimary = Color(0xFF5B3F92),
-    surfaceTint = Color(0xFFD0BCFF)
+    surfaceTint = Color(0xFFD0BCFF),
+    surfaceContainerLowest = Color(0xFF141218),
+    surfaceContainerLow = Color(0xFF232127),
+    surfaceContainer = Color(0xFF28262D),
+    surfaceContainerHigh = Color(0xFF322F37),
+    surfaceContainerHighest = Color(0xFF3B3841)
 )
 
 private val LunaryTypography = Typography(

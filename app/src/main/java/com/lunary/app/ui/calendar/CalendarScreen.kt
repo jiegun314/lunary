@@ -1,5 +1,6 @@
 package com.lunary.app.ui.calendar
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -228,7 +229,11 @@ private fun CalendarPane(
     val swipeThresholdPx = with(LocalDensity.current) { 48.dp.toPx() }
     Surface(
         shape = MaterialTheme.shapes.extraLarge,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        border = BorderStroke(
+            width = 0.5.dp,
+            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+        ),
         modifier = modifier.padding(horizontal = 12.dp, vertical = 4.dp)
     ) {
         Column(

@@ -1,7 +1,6 @@
 package com.lunary.app.ui.components
 
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -12,12 +11,14 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.Font
@@ -42,7 +43,7 @@ fun VerticalBrandLockup(
     titleSize: TextUnit = 26.sp,
     iconTextGap: Dp = 16.dp
 ) {
-    val dark = isSystemInDarkTheme()
+    val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
     val latinColor = if (dark) Color(0xFFEDE7F6) else Color(0xFF302B3B)
     Column(
         modifier = modifier,
@@ -77,7 +78,7 @@ fun BrandLockup(
     subtitleSize: TextUnit = 11.sp,
     iconTextGap: Dp = 7.dp
 ) {
-    val dark = isSystemInDarkTheme()
+    val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
     val chineseColor = if (dark) Color(0xFFEDE7F6) else Color(0xFF302B3B)
     val latinColor = if (dark) Color(0xFFD2CADF) else Color(0xFF4F485C)
     Row(verticalAlignment = Alignment.CenterVertically) {
