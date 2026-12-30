@@ -92,6 +92,7 @@ fun CalendarScreen(
     onAddLetter: (LocalDate) -> Unit,
     onLetterClick: (String) -> Unit,
     onOpenSettings: () -> Unit,
+    onExportDay: (LocalDate) -> Unit = {},
     viewModel: CalendarViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -144,6 +145,7 @@ fun CalendarScreen(
                             state = state,
                             onEventClick = onEventClick,
                             onLetterClick = onLetterClick,
+                            onExportDay = onExportDay,
                             modifier = Modifier
                                 .weight(0.9f)
                                 .fillMaxHeight()
@@ -157,7 +159,8 @@ fun CalendarScreen(
                         onModeChange = viewModel::setViewMode,
                         onToday = viewModel::goToday,
                         onEventClick = onEventClick,
-                        onLetterClick = onLetterClick
+                        onLetterClick = onLetterClick,
+                        onExportDay = onExportDay
                     )
                 }
             }
@@ -286,7 +289,8 @@ private fun CompactCalendar(
     onModeChange: (CalendarViewMode) -> Unit,
     onToday: () -> Unit,
     onEventClick: (String) -> Unit,
-    onLetterClick: (String) -> Unit
+    onLetterClick: (String) -> Unit,
+    onExportDay: (LocalDate) -> Unit
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -303,7 +307,7 @@ private fun CompactCalendar(
             )
         }
         if (state.viewMode != CalendarViewMode.DAY) {
-            item { SelectedDateHeader(state) }
+            item { SelectedDateHeader(state, onExportDay = onExportDay) }
         }
         dayEntries(state, onEventClick, onLetterClick)
     }
@@ -314,13 +318,14 @@ private fun DayEventsPane(
     state: CalendarUiState,
     onEventClick: (String) -> Unit,
     onLetterClick: (String) -> Unit,
+    onExportDay: (LocalDate) -> Unit,
     modifier: Modifier = Modifier
 ) {
     LazyColumn(
         modifier = modifier,
         contentPadding = PaddingValues(bottom = 96.dp)
     ) {
-        item { SelectedDateHeader(state) }
+        item { SelectedDateHeader(state, onExportDay = onExportDay) }
         dayEntries(state, onEventClick, onLetterClick)
     }
 }
@@ -375,7 +380,10 @@ private fun DaySectionHeader(title: String) {
 }
 
 @Composable
-private fun SelectedDateHeader(state: CalendarUiState) {
+private fun SelectedDateHeader(
+    state: CalendarUiState,
+    onExportDay: (LocalDate) -> Unit
+) {
     val holidays = remember(state.selectedDate, state.showChineseHolidays, state.showWesternHolidays) {
         com.lunary.app.domain.date.HolidayCalculator.getHolidays(
             state.selectedDate,
@@ -383,41 +391,56 @@ private fun SelectedDateHeader(state: CalendarUiState) {
             state.showWesternHolidays
         )
     }
-    Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
-        Row(verticalAlignment = Alignment.Bottom) {
-            Text(
-                text = formatSelectedDate(state.selectedDate),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.alignByBaseline()
-            )
-            if (state.showLunarCalendar) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 20.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Row(verticalAlignment = Alignment.Bottom) {
                 Text(
-                    text = LunarDate.full(state.selectedDate),
+                    text = formatSelectedDate(state.selectedDate),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.alignByBaseline()
+                )
+                if (state.showLunarCalendar) {
+                    Text(
+                        text = LunarDate.full(state.selectedDate),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier
+                            .padding(start = 8.dp)
+                            .alignByBaseline()
+                    )
+                }
+            }
+            if (holidays.isNotEmpty()) {
+                val holidayNames = holidays.joinToString(" · ") { it.name() }
+                Text(
+                    text = stringResource(R.string.holiday_label) + ": " + holidayNames,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.Medium,
+                    modifier = Modifier.padding(top = 2.dp)
+                )
+            }
+            val countText = dayCountText(state)
+            if (countText != null) {
+                Text(
+                    text = countText,
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier
-                        .padding(start = 8.dp)
-                        .alignByBaseline()
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
-        if (holidays.isNotEmpty()) {
-            val holidayNames = holidays.joinToString(" · ") { it.name() }
-            Text(
-                text = stringResource(R.string.holiday_label) + ": " + holidayNames,
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.primary,
-                fontWeight = FontWeight.Medium,
-                modifier = Modifier.padding(top = 2.dp)
-            )
-        }
-        val countText = dayCountText(state)
-        if (countText != null) {
-            Text(
-                text = countText,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+        IconButton(onClick = { onExportDay(state.selectedDate) }) {
+            Icon(
+                painter = painterResource(R.drawable.ic_share),
+                contentDescription = stringResource(R.string.export_daily_journal),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(20.dp)
             )
         }
     }

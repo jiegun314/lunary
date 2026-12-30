@@ -1,6 +1,7 @@
 package com.lunary.app
 
 import android.app.Application
+import android.webkit.WebView
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration as WorkConfiguration
 import androidx.work.WorkManager
@@ -45,6 +46,7 @@ class LunaryApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        WebView.enableSlowWholeDocumentDraw()
         MapsInitializer.updatePrivacyShow(this, true, true)
         MapsInitializer.updatePrivacyAgree(this, true)
         ServiceSettings.updatePrivacyShow(this, true, true)

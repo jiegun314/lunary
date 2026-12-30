@@ -218,6 +218,8 @@
     <string name="auto_lock_15">15 minutes</string>
     <string name="biometric_unlock">Biometric Unlock</string>
     <string name="biometric_unavailable">Biometrics not supported on this device</string>
+    <string name="biometric_not_enrolled">No biometrics enrolled; tap to enroll in System Settings</string>
+    <string name="biometric_verify_enable">Verify biometrics to enable</string>
     <string name="hide_notification_content">Hide notification content when locked</string>
     <string name="hide_notification_content_desc">Show generic prompt without event titles</string>
     <string name="lock_title">Lunary is Locked</string>
@@ -424,4 +426,18 @@
     <string name="update_download_failed_with_reason">Update failed: %1$s</string>
     <string name="update_verify_failed">APK integrity check failed, please download again</string>
     <string name="update_signature_mismatch">APK signature or version incompatible; installation blocked to protect local data</string>
+
+    <string name="export_daily_journal">Export daily keepsake</string>
+    <string name="export_preview_title">Keepsake Preview</string>
+    <string name="export_include_events">Events</string>
+    <string name="export_include_letters">Letters</string>
+    <string name="export_include_images">Photos</string>
+    <string name="export_format_pdf">PDF</string>
+    <string name="export_format_html">HTML</string>
+    <string name="export_save_local">Save</string>
+    <string name="export_share">Share</string>
+    <string name="export_saved">Saved to selected location</string>
+    <string name="export_failed">Export failed, please try again</string>
+    <string name="export_empty_hint">Select at least one section to export</string>
+    <string name="export_privacy_hint">Exported PDF/HTML files are unencrypted; keep them safe</string>
 </resources>

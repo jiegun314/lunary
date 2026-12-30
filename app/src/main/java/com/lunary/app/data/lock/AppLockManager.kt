@@ -27,6 +27,7 @@ data class AppLockState(
     val locked: Boolean = false,
     val biometricEnabled: Boolean = false,
     val biometricAvailable: Boolean = false,
+    val biometricNoneEnrolled: Boolean = false,
     val timeoutMinutes: Int = 1
 )
 
@@ -51,9 +52,7 @@ class AppLockManager @Inject constructor(
             settingsRepository.settings.collectLatest { settings ->
                 val hasPin = settingsRepository.lockPinBlob() != null
                 val enabled = settings.lockEnabled && hasPin
-                val biometricAvailable = BiometricManager.from(context)
-                    .canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_WEAK) ==
-                    BiometricManager.BIOMETRIC_SUCCESS
+                val (biometricAvailable, biometricNoneEnrolled) = queryBiometricStatus()
                 _state.update { current ->
                     val locked = when {
                         !enabled -> false
@@ -66,6 +65,7 @@ class AppLockManager @Inject constructor(
                         locked = locked,
                         biometricEnabled = enabled && settings.biometricUnlock,
                         biometricAvailable = biometricAvailable,
+                        biometricNoneEnrolled = biometricNoneEnrolled,
                         timeoutMinutes = settings.lockTimeoutMinutes
                     )
                 }
@@ -122,6 +122,23 @@ class AppLockManager @Inject constructor(
     suspend fun changePin(currentPin: String, newPin: String): Boolean {
         if (!verifyPin(currentPin)) return false
         return setPin(newPin)
+    }
+
+    fun refreshBiometricAvailability() {
+        val (available, noneEnrolled) = queryBiometricStatus()
+        _state.update {
+            it.copy(
+                biometricAvailable = available,
+                biometricNoneEnrolled = noneEnrolled
+            )
+        }
+    }
+
+    private fun queryBiometricStatus(): Pair<Boolean, Boolean> {
+        val result = BiometricManager.from(context)
+            .canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_WEAK)
+        return (result == BiometricManager.BIOMETRIC_SUCCESS) to
+            (result == BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED)
     }
 
     fun unlockedWithBiometric() {

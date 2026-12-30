@@ -109,6 +109,8 @@ class SettingsViewModel @Inject constructor(
         repository.setBiometricUnlock(enabled)
     }
 
+    fun refreshBiometricAvailability() = appLockManager.refreshBiometricAvailability()
+
     fun setHideNotificationContent(enabled: Boolean) = viewModelScope.launch {
         repository.setHideNotificationContent(enabled)
     }

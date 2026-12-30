@@ -12,7 +12,12 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.Toast
+import androidx.activity.compose.LocalActivity
 import androidx.annotation.StringRes
+import androidx.biometric.BiometricManager
+import androidx.biometric.BiometricPrompt
+import androidx.core.content.ContextCompat
+import androidx.fragment.app.FragmentActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -150,6 +155,7 @@ fun SettingsScreen(
     LifecycleResumeEffect(Unit) {
         exactAlarmAllowed = Build.VERSION.SDK_INT < 31 ||
             alarmManager?.canScheduleExactAlarms() == true
+        viewModel.refreshBiometricAvailability()
         onPauseOrDispose { }
     }
     val onExactAlarmClick = {
@@ -521,15 +527,71 @@ private fun SettingsGroupContent(
                     onSelect = viewModel::setLockTimeoutMinutes
                 )
                 SettingsDivider()
-                SettingsSwitchRow(
-                    title = stringResource(R.string.biometric_unlock),
-                    description = if (!lock.biometricAvailable) {
-                        stringResource(R.string.biometric_unavailable)
-                    } else null,
-                    checked = lock.biometricEnabled && lock.biometricAvailable,
-                    enabled = lock.biometricAvailable,
-                    onCheckedChange = viewModel::setBiometricUnlock
-                )
+                val currentContext = LocalContext.current
+                val activity = LocalActivity.current as? FragmentActivity
+                val biometricVerifyTitle = stringResource(R.string.biometric_verify_enable)
+                val biometricVerifySubtitle = stringResource(R.string.lock_biometric_subtitle)
+                if (!lock.biometricAvailable && lock.biometricNoneEnrolled) {
+                    SettingsNavigationRow(
+                        title = stringResource(R.string.biometric_unlock),
+                        description = stringResource(R.string.biometric_not_enrolled),
+                        onClick = {
+                            val enrollIntent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                                Intent(Settings.ACTION_BIOMETRIC_ENROLL).apply {
+                                    putExtra(
+                                        Settings.EXTRA_BIOMETRIC_AUTHENTICATORS_ALLOWED,
+                                        BiometricManager.Authenticators.BIOMETRIC_WEAK
+                                    )
+                                }
+                            } else {
+                                Intent(Settings.ACTION_SECURITY_SETTINGS)
+                            }
+                            runCatching { currentContext.startActivity(enrollIntent) }
+                                .onFailure {
+                                    runCatching {
+                                        currentContext.startActivity(Intent(Settings.ACTION_SECURITY_SETTINGS))
+                                    }
+                                }
+                        }
+                    )
+                } else {
+                    SettingsSwitchRow(
+                        title = stringResource(R.string.biometric_unlock),
+                        description = if (!lock.biometricAvailable) {
+                            stringResource(R.string.biometric_unavailable)
+                        } else null,
+                        checked = lock.biometricEnabled && lock.biometricAvailable,
+                        enabled = lock.biometricAvailable,
+                        onCheckedChange = { enable ->
+                            if (!enable) {
+                                viewModel.setBiometricUnlock(false)
+                            } else if (activity == null) {
+                                viewModel.setBiometricUnlock(true)
+                            } else {
+                                val prompt = BiometricPrompt(
+                                    activity,
+                                    ContextCompat.getMainExecutor(activity),
+                                    object : BiometricPrompt.AuthenticationCallback() {
+                                        override fun onAuthenticationSucceeded(
+                                            result: BiometricPrompt.AuthenticationResult
+                                        ) {
+                                            viewModel.setBiometricUnlock(true)
+                                        }
+                                    }
+                                )
+                                val info = BiometricPrompt.PromptInfo.Builder()
+                                    .setTitle(biometricVerifyTitle)
+                                    .setSubtitle(biometricVerifySubtitle)
+                                    .setAllowedAuthenticators(
+                                        BiometricManager.Authenticators.BIOMETRIC_WEAK or
+                                            BiometricManager.Authenticators.DEVICE_CREDENTIAL
+                                    )
+                                    .build()
+                                prompt.authenticate(info)
+                            }
+                        }
+                    )
+                }
                 SettingsDivider()
                 SettingsSwitchRow(
                     title = stringResource(R.string.hide_notification_content),

@@ -218,6 +218,8 @@
     <string name="auto_lock_15">15 分钟</string>
     <string name="biometric_unlock">生物识别解锁</string>
     <string name="biometric_unavailable">此设备不支持生物识别</string>
+    <string name="biometric_not_enrolled">尚未录入指纹或生物识别，点击前往系统设置录入</string>
+    <string name="biometric_verify_enable">验证生物识别以开启</string>
     <string name="hide_notification_content">锁定时隐藏通知内容</string>
     <string name="hide_notification_content_desc">通知只显示通用提示，不显示事项标题</string>
     <string name="lock_title">月念 已锁定</string>
@@ -424,4 +426,18 @@
     <string name="update_download_failed_with_reason">更新失败：%1$s</string>
     <string name="update_verify_failed">安装包完整性校验未通过，请重新下载</string>
     <string name="update_signature_mismatch">安装包签名或版本不兼容，已拦截安装以保护本地数据</string>
+
+    <string name="export_daily_journal">导出当日纪念册</string>
+    <string name="export_preview_title">纪念册预览</string>
+    <string name="export_include_events">纪念日</string>
+    <string name="export_include_letters">书信</string>
+    <string name="export_include_images">图片</string>
+    <string name="export_format_pdf">PDF</string>
+    <string name="export_format_html">HTML</string>
+    <string name="export_save_local">保存到本地</string>
+    <string name="export_share">分享</string>
+    <string name="export_saved">已保存至所选位置</string>
+    <string name="export_failed">导出失败，请重试</string>
+    <string name="export_empty_hint">请至少勾选一项要导出的内容</string>
+    <string name="export_privacy_hint">导出的 PDF / HTML 文件为明文，请注意妥善保存</string>
 </resources>

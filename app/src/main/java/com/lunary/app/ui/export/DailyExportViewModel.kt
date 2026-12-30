@@ -1,0 +1,174 @@
+package com.lunary.app.ui.export
+
+import android.net.Uri
+import android.webkit.WebView
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.lunary.app.data.export.DailyExportOptions
+import com.lunary.app.data.export.DailyJournalDocument
+import com.lunary.app.data.export.DailyJournalExporter
+import com.lunary.app.data.export.DailyJournalHtmlBuilder
+import com.lunary.app.data.lock.AppLockManager
+import com.lunary.app.data.settings.SettingsRepository
+import com.lunary.app.domain.date.DayMath
+import com.lunary.app.domain.repository.CategoryRepository
+import com.lunary.app.domain.repository.EventRepository
+import com.lunary.app.domain.repository.LetterRepository
+import dagger.hilt.android.lifecycle.HiltViewModel
+import java.io.File
+import java.time.Clock
+import java.time.LocalDate
+import javax.inject.Inject
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+enum class ExportFormat(val mimeType: String, val extension: String) {
+    PDF("application/pdf", "pdf"),
+    HTML("text/html", "html")
+}
+
+data class DailyExportUiState(
+    val date: LocalDate,
+    val options: DailyExportOptions = DailyExportOptions(),
+    val format: ExportFormat = ExportFormat.PDF,
+    val previewHtml: String? = null,
+    val exporting: Boolean = false,
+    val appLockEnabled: Boolean = false
+)
+
+@HiltViewModel
+class DailyExportViewModel @Inject constructor(
+    eventRepository: EventRepository,
+    categoryRepository: CategoryRepository,
+    letterRepository: LetterRepository,
+    settingsRepository: SettingsRepository,
+    appLockManager: AppLockManager,
+    private val exporter: DailyJournalExporter,
+    private val clock: Clock,
+    savedStateHandle: SavedStateHandle
+) : ViewModel() {
+
+    private val epochDay: Long = savedStateHandle.get<Long>("epochDay")
+        ?: LocalDate.now(clock).toEpochDay()
+    val date: LocalDate = LocalDate.ofEpochDay(epochDay)
+
+    private val _options = MutableStateFlow(DailyExportOptions())
+    private val _format = MutableStateFlow(ExportFormat.PDF)
+    private val _exporting = MutableStateFlow(false)
+    private val _latestDocument = MutableStateFlow<DailyJournalDocument?>(null)
+
+    private val documentFlow = combine(
+        eventRepository.observeEvents(),
+        categoryRepository.observeCategories(),
+        letterRepository.observeLetters(),
+        settingsRepository.settings,
+        _options
+    ) { events, categories, letters, settings, options ->
+        val dayEvents = events
+            .filter { DayMath.occursOn(it, date, settings.leapDayPolicy) }
+            .sortedWith(compareBy({ it.dateMode }, { it.title }))
+        val dayLetters = letters
+            .filter { it.date == date }
+            .sortedBy { it.timeMinutes }
+        val doc = exporter.buildDocument(
+            date = date,
+            today = LocalDate.now(clock),
+            events = dayEvents,
+            letters = dayLetters,
+            categories = categories,
+            leapDayPolicy = settings.leapDayPolicy,
+            showLunarCalendar = settings.showLunarCalendar,
+            showChineseHolidays = settings.showChineseHolidays,
+            showWesternHolidays = settings.showWesternHolidays,
+            letterSenderDotColors = settings.letterSenderDotColors,
+            includeImages = options.includeImages
+        )
+        _latestDocument.value = doc
+        DailyJournalHtmlBuilder.build(doc, options, forWebView = true)
+    }
+
+    val uiState: StateFlow<DailyExportUiState> = combine(
+        _options,
+        _format,
+        documentFlow,
+        _exporting,
+        appLockManager.state
+    ) { options, format, html, exporting, lockState ->
+        DailyExportUiState(
+            date = date,
+            options = options,
+            format = format,
+            previewHtml = html,
+            exporting = exporting,
+            appLockEnabled = lockState.enabled
+        )
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = DailyExportUiState(date = date)
+    )
+
+    fun toggleEvents() {
+        _options.value = _options.value.copy(includeEvents = !_options.value.includeEvents)
+    }
+
+    fun toggleLetters() {
+        _options.value = _options.value.copy(includeLetters = !_options.value.includeLetters)
+    }
+
+    fun toggleImages() {
+        _options.value = _options.value.copy(includeImages = !_options.value.includeImages)
+    }
+
+    fun setFormat(format: ExportFormat) {
+        _format.value = format
+    }
+
+    fun generateExportFile(
+        webView: WebView?,
+        onSuccess: (File, Uri, ExportFormat) -> Unit,
+        onError: () -> Unit
+    ) {
+        if (_exporting.value) return
+        val format = _format.value
+        val doc = _latestDocument.value
+        val options = _options.value
+        if (doc == null || (!options.includeEvents && !options.includeLetters)) {
+            onError()
+            return
+        }
+        _exporting.value = true
+        viewModelScope.launch {
+            try {
+                val file = when (format) {
+                    ExportFormat.PDF -> {
+                        val wv = webView ?: error("WebView not ready")
+                        withContext(Dispatchers.Main) {
+                            exporter.renderPdfFromWebView(wv, date)
+                        }
+                    }
+                    ExportFormat.HTML -> {
+                        val standaloneHtml = withContext(Dispatchers.Default) {
+                            DailyJournalHtmlBuilder.build(doc, options, forWebView = false)
+                        }
+                        exporter.writeHtmlFile(standaloneHtml, date)
+                    }
+                }
+                val uri = exporter.contentUriFor(file)
+                onSuccess(file, uri, format)
+            } catch (_: Exception) {
+                onError()
+            } finally {
+                _exporting.value = false
+            }
+        }
+    }
+}

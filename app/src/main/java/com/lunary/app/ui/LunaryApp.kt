@@ -52,6 +52,7 @@ import com.lunary.app.ui.calendar.CalendarScreen
 import com.lunary.app.ui.detail.DetailScreen
 import com.lunary.app.ui.editor.EditorScreen
 import com.lunary.app.ui.events.EventsScreen
+import com.lunary.app.ui.export.DailyExportScreen
 import com.lunary.app.ui.letters.LetterDetailScreen
 import com.lunary.app.ui.letters.LetterEditorScreen
 import com.lunary.app.ui.letters.LettersScreen
@@ -179,7 +180,18 @@ fun LunaryApp(
                             onLetterClick = { id -> navController.navigate("letter_detail/$id") },
                             onOpenSettings = {
                                 navController.navigate("settings") { launchSingleTop = true }
+                            },
+                            onExportDay = { date ->
+                                navController.navigate("export/${date.toEpochDay()}")
                             }
+                        )
+                    }
+                    composable(
+                        route = "export/{epochDay}",
+                        arguments = listOf(navArgument("epochDay") { type = NavType.LongType })
+                    ) {
+                        DailyExportScreen(
+                            onBack = { navController.popBackStack() }
                         )
                     }
                     composable("events") {

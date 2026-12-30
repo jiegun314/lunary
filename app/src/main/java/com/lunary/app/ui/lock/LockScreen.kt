@@ -1,9 +1,11 @@
 package com.lunary.app.ui.lock
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -14,6 +16,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -157,32 +160,37 @@ fun LockScreen(
             }
 
             Spacer(Modifier.height(28.dp))
-            for (row in 0 until 4) {
-                Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                    for (col in 0 until 3) {
-                        val number = row * 3 + col + 1
-                        if (number <= 9) {
-                            PinKey(String.format("%d", number)) {
-                                error = false
-                                if (pin.length < PIN_LENGTH) pin += number
-                                if (pin.length == PIN_LENGTH) submit(pin)
-                            }
-                        } else if (number == 10) {
-                            Spacer(Modifier.size(64.dp))
-                            PinKey("0") {
-                                error = false
-                                if (pin.length < PIN_LENGTH) pin += "0"
-                                if (pin.length == PIN_LENGTH) submit(pin)
-                            }
-                        } else if (number == 11) {
-                            IconButton(
-                                onClick = { pin = pin.dropLast(1); error = false },
-                                modifier = Modifier.size(64.dp)
-                            ) {
-                                Text(
-                                    text = "⌫",
-                                    style = MaterialTheme.typography.titleLarge
-                                )
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                for (row in 0 until 4) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                        for (col in 0 until 3) {
+                            val number = row * 3 + col + 1
+                            if (number <= 9) {
+                                PinKey(String.format("%d", number)) {
+                                    error = false
+                                    if (pin.length < PIN_LENGTH) pin += number
+                                    if (pin.length == PIN_LENGTH) submit(pin)
+                                }
+                            } else if (number == 10) {
+                                Spacer(Modifier.size(68.dp))
+                                PinKey("0") {
+                                    error = false
+                                    if (pin.length < PIN_LENGTH) pin += "0"
+                                    if (pin.length == PIN_LENGTH) submit(pin)
+                                }
+                            } else if (number == 11) {
+                                IconButton(
+                                    onClick = { pin = pin.dropLast(1); error = false },
+                                    modifier = Modifier.size(68.dp)
+                                ) {
+                                    Text(
+                                        text = "⌫",
+                                        style = MaterialTheme.typography.titleLarge
+                                    )
+                                }
                             }
                         }
                     }
@@ -204,7 +212,12 @@ private fun PinKey(label: String, onClick: () -> Unit) {
     OutlinedButton(
         onClick = onClick,
         shape = CircleShape,
-        modifier = Modifier.size(64.dp)
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        colors = ButtonDefaults.outlinedButtonColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+        ),
+        contentPadding = PaddingValues(0.dp),
+        modifier = Modifier.size(68.dp)
     ) {
         Text(text = label, style = MaterialTheme.typography.titleLarge)
     }
