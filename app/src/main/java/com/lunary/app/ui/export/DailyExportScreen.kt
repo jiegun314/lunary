@@ -47,11 +47,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lunary.app.R
+import com.lunary.app.data.export.ExportTheme
 import com.lunary.app.ui.formatSelectedDate
 import java.io.File
 import kotlinx.coroutines.Dispatchers
@@ -167,6 +169,32 @@ fun DailyExportScreen(
                                 { Icon(Icons.Default.Check, null, Modifier.size(16.dp)) }
                             } else null
                         )
+                    }
+
+                    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                        ExportTheme.entries.forEachIndexed { index, theme ->
+                            val labelRes = when (theme) {
+                                ExportTheme.STATIONERY -> R.string.export_theme_stationery
+                                ExportTheme.MINIMAL_WHITE -> R.string.export_theme_minimal
+                                ExportTheme.MOONLIGHT -> R.string.export_theme_moonlight
+                            }
+                            SegmentedButton(
+                                selected = state.options.theme == theme,
+                                onClick = { viewModel.setTheme(theme) },
+                                shape = SegmentedButtonDefaults.itemShape(
+                                    index = index,
+                                    count = ExportTheme.entries.size
+                                ),
+                                icon = {},
+                                label = {
+                                    Text(
+                                        text = stringResource(labelRes),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            )
+                        }
                     }
 
                     Row(

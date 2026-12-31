@@ -1,5 +1,6 @@
 package com.lunary.app.ui.lock
 
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -32,7 +33,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -49,8 +49,7 @@ fun LockScreen(
     biometricEnabled: Boolean,
     biometricAvailable: Boolean
 ) {
-    val context = LocalContext.current
-    val activity = context as? FragmentActivity
+    val activity = LocalActivity.current as? FragmentActivity
     val biometricTitle = stringResource(R.string.lock_biometric_title)
     val biometricSubtitle = stringResource(R.string.lock_biometric_subtitle)
     val scope = rememberCoroutineScope()
@@ -86,7 +85,7 @@ fun LockScreen(
                 }
 
                 override fun onAuthenticationFailed() {
-                    authenticating = false
+                    // Prompt stays visible for retry; reset only on success/error.
                 }
             }
         )
@@ -101,8 +100,10 @@ fun LockScreen(
         prompt.authenticate(info)
     }
 
-    if (biometricEnabled && biometricAvailable) {
-        LaunchedEffect(Unit) { authenticate() }
+    LaunchedEffect(biometricEnabled, biometricAvailable, activity) {
+        if (biometricEnabled && biometricAvailable && activity != null) {
+            authenticate()
+        }
     }
 
     Surface(modifier = Modifier.fillMaxSize()) {

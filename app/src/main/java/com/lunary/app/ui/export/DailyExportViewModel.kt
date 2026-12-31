@@ -9,6 +9,7 @@ import com.lunary.app.data.export.DailyExportOptions
 import com.lunary.app.data.export.DailyJournalDocument
 import com.lunary.app.data.export.DailyJournalExporter
 import com.lunary.app.data.export.DailyJournalHtmlBuilder
+import com.lunary.app.data.export.ExportTheme
 import com.lunary.app.data.lock.AppLockManager
 import com.lunary.app.data.settings.SettingsRepository
 import com.lunary.app.domain.date.DayMath
@@ -24,8 +25,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -70,15 +72,15 @@ class DailyExportViewModel @Inject constructor(
         categoryRepository.observeCategories(),
         letterRepository.observeLetters(),
         settingsRepository.settings,
-        _options
-    ) { events, categories, letters, settings, options ->
+        _options.map { it.includeImages }.distinctUntilChanged()
+    ) { events, categories, letters, settings, includeImages ->
         val dayEvents = events
             .filter { DayMath.occursOn(it, date, settings.leapDayPolicy) }
             .sortedWith(compareBy({ it.dateMode }, { it.title }))
         val dayLetters = letters
             .filter { it.date == date }
             .sortedBy { it.timeMinutes }
-        val doc = exporter.buildDocument(
+        exporter.buildDocument(
             date = date,
             today = LocalDate.now(clock),
             events = dayEvents,
@@ -89,10 +91,8 @@ class DailyExportViewModel @Inject constructor(
             showChineseHolidays = settings.showChineseHolidays,
             showWesternHolidays = settings.showWesternHolidays,
             letterSenderDotColors = settings.letterSenderDotColors,
-            includeImages = options.includeImages
-        )
-        _latestDocument.value = doc
-        DailyJournalHtmlBuilder.build(doc, options, forWebView = true)
+            includeImages = includeImages
+        ).also { _latestDocument.value = it }
     }
 
     val uiState: StateFlow<DailyExportUiState> = combine(
@@ -101,12 +101,12 @@ class DailyExportViewModel @Inject constructor(
         documentFlow,
         _exporting,
         appLockManager.state
-    ) { options, format, html, exporting, lockState ->
+    ) { options, format, doc, exporting, lockState ->
         DailyExportUiState(
             date = date,
             options = options,
             format = format,
-            previewHtml = html,
+            previewHtml = DailyJournalHtmlBuilder.build(doc, options, forWebView = true),
             exporting = exporting,
             appLockEnabled = lockState.enabled
         )
@@ -126,6 +126,10 @@ class DailyExportViewModel @Inject constructor(
 
     fun toggleImages() {
         _options.value = _options.value.copy(includeImages = !_options.value.includeImages)
+    }
+
+    fun setTheme(theme: ExportTheme) {
+        _options.value = _options.value.copy(theme = theme)
     }
 
     fun setFormat(format: ExportFormat) {

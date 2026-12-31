@@ -71,4 +71,22 @@ class DailyJournalHtmlBuilderTest {
         assertFalse(html.contains("见字如面"))
         assertTrue(html.contains("file:///android_res/font/lxgw_wenkai_lite.ttf"))
     }
+
+    @Test
+    fun build_appliesThemePaletteVariables() {
+        val minimal = DailyJournalHtmlBuilder.build(
+            document = sampleDoc,
+            options = DailyExportOptions(theme = ExportTheme.MINIMAL_WHITE),
+            forWebView = false,
+            locale = Locale.SIMPLIFIED_CHINESE
+        )
+        val moonlight = DailyJournalHtmlBuilder.build(
+            document = sampleDoc,
+            options = DailyExportOptions(theme = ExportTheme.MOONLIGHT),
+            forWebView = false,
+            locale = Locale.SIMPLIFIED_CHINESE
+        )
+        assertTrue(minimal.contains("--sheet-bg: #FFFFFF"))
+        assertTrue(moonlight.contains("--sheet-bg: #1B1528"))
+    }
 }

@@ -434,6 +434,9 @@
     <string name="export_include_images">图片</string>
     <string name="export_format_pdf">PDF</string>
     <string name="export_format_html">HTML</string>
+    <string name="export_theme_stationery">素雅信笺</string>
+    <string name="export_theme_minimal">极简白卡</string>
+    <string name="export_theme_moonlight">月夜典藏</string>
     <string name="export_save_local">保存到本地</string>
     <string name="export_share">分享</string>
     <string name="export_saved">已保存至所选位置</string>

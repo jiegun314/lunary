@@ -434,6 +434,9 @@
     <string name="export_include_images">Photos</string>
     <string name="export_format_pdf">PDF</string>
     <string name="export_format_html">HTML</string>
+    <string name="export_theme_stationery">Stationery</string>
+    <string name="export_theme_minimal">Minimal White</string>
+    <string name="export_theme_moonlight">Moonlight</string>
     <string name="export_save_local">Save</string>
     <string name="export_share">Share</string>
     <string name="export_saved">Saved to selected location</string>

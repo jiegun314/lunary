@@ -5,10 +5,17 @@ import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
 
+enum class ExportTheme {
+    STATIONERY,
+    MINIMAL_WHITE,
+    MOONLIGHT
+}
+
 data class DailyExportOptions(
     val includeEvents: Boolean = true,
     val includeLetters: Boolean = true,
-    val includeImages: Boolean = true
+    val includeImages: Boolean = true,
+    val theme: ExportTheme = ExportTheme.STATIONERY
 )
 
 data class DailyJournalEvent(
@@ -95,6 +102,7 @@ object DailyJournalHtmlBuilder {
             appendLine("<title>${escapeHtml("$monthYearText $dayNumber")}</title>")
             appendLine("<style>")
             appendLine(fontFaces)
+            appendLine(themeVariablesCss(options.theme))
             appendLine(STATIONERY_CSS)
             appendLine("</style>")
             appendLine("</head>")
@@ -239,6 +247,71 @@ object DailyJournalHtmlBuilder {
         }
     }
 
+    private fun themeVariablesCss(theme: ExportTheme): String = when (theme) {
+        ExportTheme.STATIONERY -> """
+            :root {
+                --page-bg: #F4EFE6;
+                --sheet-bg: #FAF6F0;
+                --card-bg: #FFFDF9;
+                --border: #E5DCCD;
+                --text-main: #2D2724;
+                --text-title: #2A2320;
+                --text-body: #3C342F;
+                --text-muted: #786C62;
+                --day-num: #4A3869;
+                --pill-bg: #EFE8DC;
+                --pill-text: #63584F;
+                --accent-bg: #ECE2F6;
+                --accent-text: #5B3F92;
+                --polaroid-bg: #FFFFFF;
+                --shadow: rgba(61, 47, 36, 0.06);
+                --print-bg: #FAF6F0;
+            }
+        """.trimIndent()
+
+        ExportTheme.MINIMAL_WHITE -> """
+            :root {
+                --page-bg: #F5F5F7;
+                --sheet-bg: #FFFFFF;
+                --card-bg: #FFFFFF;
+                --border: #E4E4E7;
+                --text-main: #18181B;
+                --text-title: #111113;
+                --text-body: #27272A;
+                --text-muted: #52525B;
+                --day-num: #18181B;
+                --pill-bg: #F4F4F5;
+                --pill-text: #3F3F46;
+                --accent-bg: #F4F4F5;
+                --accent-text: #18181B;
+                --polaroid-bg: #FFFFFF;
+                --shadow: rgba(0, 0, 0, 0.04);
+                --print-bg: #FFFFFF;
+            }
+        """.trimIndent()
+
+        ExportTheme.MOONLIGHT -> """
+            :root {
+                --page-bg: #120E1B;
+                --sheet-bg: #1B1528;
+                --card-bg: #241D35;
+                --border: #382E52;
+                --text-main: #EDE7F6;
+                --text-title: #F5F0FF;
+                --text-body: #DDD5EB;
+                --text-muted: #B0A3C7;
+                --day-num: #D0BCFF;
+                --pill-bg: #2E2544;
+                --pill-text: #D2CADF;
+                --accent-bg: #3D2E60;
+                --accent-text: #E9DDFF;
+                --polaroid-bg: #2B233F;
+                --shadow: rgba(0, 0, 0, 0.35);
+                --print-bg: #1B1528;
+            }
+        """.trimIndent()
+    }
+
     private const val STATIONERY_CSS = """
         @page {
             size: A4;
@@ -250,8 +323,8 @@ object DailyJournalHtmlBuilder {
         body {
             margin: 0;
             padding: 16px;
-            background: #F4EFE6;
-            color: #2D2724;
+            background: var(--page-bg);
+            color: var(--text-main);
             font-family: 'LunaryKai', 'Noto Serif SC', 'Kaiti SC', 'STKaiti', 'KaiTi', Georgia, serif;
             -webkit-print-color-adjust: exact;
             print-color-adjust: exact;
@@ -259,11 +332,11 @@ object DailyJournalHtmlBuilder {
         .sheet {
             max-width: 700px;
             margin: 0 auto;
-            background: #FAF6F0;
-            border: 1px solid #E5DCCD;
+            background: var(--sheet-bg);
+            border: 1px solid var(--border);
             border-radius: 18px;
             padding: 28px 24px 22px;
-            box-shadow: 0 8px 28px rgba(61, 47, 36, 0.06);
+            box-shadow: 0 8px 28px var(--shadow);
         }
         .cover {
             display: flex;
@@ -271,7 +344,7 @@ object DailyJournalHtmlBuilder {
             align-items: flex-start;
             gap: 12px;
             padding-bottom: 18px;
-            border-bottom: 1px solid #E5DCCD;
+            border-bottom: 1px solid var(--border);
             margin-bottom: 22px;
         }
         .date-hero {
@@ -284,13 +357,13 @@ object DailyJournalHtmlBuilder {
             font-size: 46px;
             font-weight: 700;
             line-height: 1;
-            color: #4A3869;
+            color: var(--day-num);
             letter-spacing: -1px;
         }
         .month-year {
             font-size: 15px;
             font-weight: 600;
-            color: #3D3530;
+            color: var(--text-main);
             margin-bottom: 6px;
         }
         .pills {
@@ -303,18 +376,18 @@ object DailyJournalHtmlBuilder {
             font-size: 12px;
             padding: 2px 9px;
             border-radius: 999px;
-            background: #EFE8DC;
-            color: #63584F;
+            background: var(--pill-bg);
+            color: var(--pill-text);
         }
         .pill-accent {
-            background: #ECE2F6;
-            color: #5B3F92;
+            background: var(--accent-bg);
+            color: var(--accent-text);
         }
         .seal {
             font-size: 11px;
             letter-spacing: 1px;
-            color: #7D6E63;
-            border: 1px solid #D9CEBE;
+            color: var(--text-muted);
+            border: 1px solid var(--border);
             border-radius: 999px;
             padding: 4px 10px;
             white-space: nowrap;
@@ -326,13 +399,13 @@ object DailyJournalHtmlBuilder {
             font-size: 13px;
             font-weight: 600;
             letter-spacing: 1.5px;
-            color: #7A6B5F;
+            color: var(--text-muted);
             margin: 0 0 12px 2px;
         }
         .event-card {
-            background: #FFFDF9;
-            border: 1px solid #EAE1D3;
-            border-left: 4px solid #5B3F92;
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-left: 4px solid var(--accent-text);
             border-radius: 12px;
             padding: 14px 16px;
             margin-bottom: 12px;
@@ -358,27 +431,27 @@ object DailyJournalHtmlBuilder {
             margin: 0;
             font-size: 17px;
             font-weight: 600;
-            color: #2A2320;
+            color: var(--text-title);
         }
         .metric-badge {
             flex-shrink: 0;
             font-size: 12px;
             padding: 2px 9px;
             border-radius: 999px;
-            background: #EFE7FA;
-            color: #5B3F92;
+            background: var(--accent-bg);
+            color: var(--accent-text);
             font-weight: 600;
         }
         .event-meta {
             margin-top: 6px;
             font-size: 12.5px;
-            color: #786C62;
+            color: var(--text-muted);
         }
         .event-notes {
             margin: 10px 0 0;
             font-size: 14.5px;
             line-height: 1.75;
-            color: #3C342F;
+            color: var(--text-body);
         }
         .photo-grid {
             display: grid;
@@ -392,10 +465,10 @@ object DailyJournalHtmlBuilder {
         .polaroid {
             margin: 0;
             padding: 6px;
-            background: #FFFFFF;
-            border: 1px solid #E8DFD2;
+            background: var(--polaroid-bg);
+            border: 1px solid var(--border);
             border-radius: 8px;
-            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+            box-shadow: 0 2px 8px var(--shadow);
             break-inside: avoid;
         }
         .polaroid img {
@@ -415,12 +488,12 @@ object DailyJournalHtmlBuilder {
             font-size: 12px;
             padding: 3px 9px;
             border-radius: 8px;
-            background: #F4EFE6;
-            color: #655950;
+            background: var(--pill-bg);
+            color: var(--pill-text);
         }
         .letter-card {
-            background: #FFFDF9;
-            border: 1px solid #E5DCCD;
+            background: var(--card-bg);
+            border: 1px solid var(--border);
             border-radius: 12px;
             padding: 16px 18px;
             margin-bottom: 12px;
@@ -431,9 +504,9 @@ object DailyJournalHtmlBuilder {
             align-items: center;
             gap: 8px;
             font-size: 12.5px;
-            color: #786C62;
+            color: var(--text-muted);
             padding-bottom: 8px;
-            border-bottom: 1px dashed #E5DCCD;
+            border-bottom: 1px dashed var(--border);
             margin-bottom: 10px;
         }
         .letter-dot {
@@ -444,7 +517,7 @@ object DailyJournalHtmlBuilder {
         }
         .letter-parties {
             font-weight: 600;
-            color: #4A3E36;
+            color: var(--text-main);
         }
         .letter-time {
             margin-left: auto;
@@ -454,32 +527,32 @@ object DailyJournalHtmlBuilder {
             margin: 0 0 8px;
             font-size: 16px;
             font-weight: 600;
-            color: #2A2320;
+            color: var(--text-title);
         }
         .letter-body {
             font-size: 15px;
             line-height: 1.85;
-            color: #362F2B;
+            color: var(--text-body);
             word-break: break-word;
         }
         .empty-state {
             text-align: center;
             padding: 36px 12px;
-            color: #8A7D72;
+            color: var(--text-muted);
             font-size: 14px;
         }
         .colophon {
             margin-top: 20px;
             padding-top: 12px;
-            border-top: 1px solid #EAE1D3;
+            border-top: 1px solid var(--border);
             text-align: center;
             font-size: 11.5px;
-            color: #8E8176;
+            color: var(--text-muted);
             letter-spacing: 0.5px;
         }
         @media print {
             body {
-                background: #FAF6F0;
+                background: var(--print-bg);
                 padding: 0;
             }
             .sheet {
