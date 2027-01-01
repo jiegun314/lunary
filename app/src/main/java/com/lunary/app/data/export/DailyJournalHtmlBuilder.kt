@@ -280,7 +280,8 @@ object DailyJournalHtmlBuilder {
             kotlin.math.abs(lon),
             lonDir
         )
-        val encodedName = java.net.URLEncoder.encode(loc.label, "UTF-8")
+        val displayTitle = loc.label.ifBlank { coordText }
+        val encodedName = java.net.URLEncoder.encode(displayTitle, "UTF-8")
         val mapUrl = "https://uri.amap.com/marker?position=${String.format(Locale.US, "%.6f,%.6f", lon, lat)}&name=$encodedName"
         val linkText = if (isChinese) "在地图中查看 ↗" else "Open in Map ↗"
 
@@ -298,7 +299,7 @@ object DailyJournalHtmlBuilder {
         sb.appendLine("        </svg>")
         sb.appendLine("      </div>")
         sb.appendLine("      <div class=\"map-info\">")
-        sb.appendLine("        <div class=\"map-title\">${escapeHtml(loc.label)}</div>")
+        sb.appendLine("        <div class=\"map-title\">${escapeHtml(displayTitle)}</div>")
         sb.appendLine("        <div class=\"map-coords\">${escapeHtml(coordText)}</div>")
         sb.appendLine("        <a class=\"map-link\" href=\"${escapeHtml(mapUrl)}\">${escapeHtml(linkText)}</a>")
         sb.appendLine("      </div>")

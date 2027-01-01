@@ -82,13 +82,27 @@ internal fun PhotoCollageEditorDialog(
     val activeEvent = eventsWithPhotos.firstOrNull { it.id == selectedEventId }
         ?: eventsWithPhotos.first()
 
-    var workingPlacements by remember(activeEvent.id, currentLayouts) {
+    var workingLayouts by remember(eventsWithPhotos, currentLayouts) {
         mutableStateOf(
-            currentLayouts[activeEvent.id]
-                ?.takeIf { it.size == activeEvent.imageDataUris.size }
-                ?: defaultGridPlacements(activeEvent.imageDataUris.size)
+            eventsWithPhotos.associate { event ->
+                val initial = currentLayouts[event.id]
+                    ?.takeIf { it.size == event.imageDataUris.size }
+                    ?: defaultGridPlacements(event.imageDataUris.size)
+                event.id to initial
+            }
         )
     }
+    var modifiedEventIds by remember(eventsWithPhotos, currentLayouts) {
+        mutableStateOf(emptySet<String>())
+    }
+    val workingPlacements = workingLayouts[activeEvent.id]
+        ?: defaultGridPlacements(activeEvent.imageDataUris.size)
+
+    fun updateActivePlacements(updated: List<PhotoPlacement>) {
+        workingLayouts = workingLayouts + (activeEvent.id to updated)
+        modifiedEventIds = modifiedEventIds + activeEvent.id
+    }
+
     var selectedIndex by remember(activeEvent.id) { mutableIntStateOf(0) }
     val safeSelectedIndex = selectedIndex.coerceIn(0, (workingPlacements.size - 1).coerceAtLeast(0))
 
@@ -201,9 +215,11 @@ internal fun PhotoCollageEditorDialog(
                                         onTap = {
                                             selectedIndex = index
                                             val maxZ = workingPlacements.maxOfOrNull { it.zIndex } ?: 0
-                                            workingPlacements = workingPlacements.mapIndexed { i, p ->
-                                                if (i == index) p.copy(zIndex = maxZ + 1) else p
-                                            }
+                                            updateActivePlacements(
+                                                workingPlacements.mapIndexed { i, p ->
+                                                    if (i == index) p.copy(zIndex = maxZ + 1) else p
+                                                }
+                                            )
                                         }
                                     )
                                 }
@@ -211,25 +227,27 @@ internal fun PhotoCollageEditorDialog(
                                     detectTransformGestures { _, pan, zoom, rotation ->
                                         selectedIndex = index
                                         val maxZ = workingPlacements.maxOfOrNull { it.zIndex } ?: 0
-                                        workingPlacements = workingPlacements.mapIndexed { i, p ->
-                                            if (i != index) p
-                                            else {
-                                                val rad = Math.toRadians(p.rotationDeg.toDouble())
-                                                val cos = kotlin.math.cos(rad).toFloat()
-                                                val sin = kotlin.math.sin(rad).toFloat()
-                                                val dx = (pan.x * cos - pan.y * sin) * p.scale
-                                                val dy = (pan.x * sin + pan.y * cos) * p.scale
-                                                p.copy(
-                                                    xFraction = (p.xFraction + dx / boardWidthPx)
-                                                        .coerceIn(0.08f, 0.92f),
-                                                    yFraction = (p.yFraction + dy / boardHeightPx)
-                                                        .coerceIn(0.08f, 0.92f),
-                                                    scale = (p.scale * zoom).coerceIn(0.55f, 1.5f),
-                                                    rotationDeg = normalizeAngle(p.rotationDeg + rotation),
-                                                    zIndex = if (p.zIndex < maxZ) maxZ + 1 else p.zIndex
-                                                )
+                                        updateActivePlacements(
+                                            workingPlacements.mapIndexed { i, p ->
+                                                if (i != index) p
+                                                else {
+                                                    val rad = Math.toRadians(p.rotationDeg.toDouble())
+                                                    val cos = kotlin.math.cos(rad).toFloat()
+                                                    val sin = kotlin.math.sin(rad).toFloat()
+                                                    val dx = (pan.x * cos - pan.y * sin) * p.scale
+                                                    val dy = (pan.x * sin + pan.y * cos) * p.scale
+                                                    p.copy(
+                                                        xFraction = (p.xFraction + dx / boardWidthPx)
+                                                            .coerceIn(0.08f, 0.92f),
+                                                        yFraction = (p.yFraction + dy / boardHeightPx)
+                                                            .coerceIn(0.08f, 0.92f),
+                                                        scale = (p.scale * zoom).coerceIn(0.55f, 1.5f),
+                                                        rotationDeg = normalizeAngle(p.rotationDeg + rotation),
+                                                        zIndex = if (p.zIndex < maxZ) maxZ + 1 else p.zIndex
+                                                    )
+                                                }
                                             }
-                                        }
+                                        )
                                     }
                                 }
                         ) {
@@ -267,39 +285,47 @@ internal fun PhotoCollageEditorDialog(
                             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                 TextButton(
                                     onClick = {
-                                        workingPlacements = workingPlacements.mapIndexed { i, p ->
-                                            if (i == safeSelectedIndex) {
-                                                p.copy(rotationDeg = normalizeAngle(p.rotationDeg - 90f))
-                                            } else p
-                                        }
+                                        updateActivePlacements(
+                                            workingPlacements.mapIndexed { i, p ->
+                                                if (i == safeSelectedIndex) {
+                                                    p.copy(rotationDeg = normalizeAngle(p.rotationDeg - 90f))
+                                                } else p
+                                            }
+                                        )
                                     }
                                 ) { Text("-90°") }
                                 TextButton(
                                     onClick = {
-                                        workingPlacements = workingPlacements.mapIndexed { i, p ->
-                                            if (i == safeSelectedIndex) p.copy(rotationDeg = 0f) else p
-                                        }
+                                        updateActivePlacements(
+                                            workingPlacements.mapIndexed { i, p ->
+                                                if (i == safeSelectedIndex) p.copy(rotationDeg = 0f) else p
+                                            }
+                                        )
                                     }
                                 ) { Text("0°") }
                                 TextButton(
                                     onClick = {
-                                        workingPlacements = workingPlacements.mapIndexed { i, p ->
-                                            if (i == safeSelectedIndex) {
-                                                p.copy(rotationDeg = normalizeAngle(p.rotationDeg + 90f))
-                                            } else p
-                                        }
+                                        updateActivePlacements(
+                                            workingPlacements.mapIndexed { i, p ->
+                                                if (i == safeSelectedIndex) {
+                                                    p.copy(rotationDeg = normalizeAngle(p.rotationDeg + 90f))
+                                                } else p
+                                            }
+                                        )
                                     }
                                 ) { Text("+90°") }
                             }
                         }
                         Slider(
-                            value = current.rotationDeg.coerceIn(-45f, 45f),
+                            value = current.rotationDeg.coerceIn(-180f, 180f),
                             onValueChange = { angle ->
-                                workingPlacements = workingPlacements.mapIndexed { i, p ->
-                                    if (i == safeSelectedIndex) p.copy(rotationDeg = angle) else p
-                                }
+                                updateActivePlacements(
+                                    workingPlacements.mapIndexed { i, p ->
+                                        if (i == safeSelectedIndex) p.copy(rotationDeg = angle) else p
+                                    }
+                                )
                             },
-                            valueRange = -45f..45f
+                            valueRange = -180f..180f
                         )
                         Text(
                             text = stringResource(
@@ -311,9 +337,11 @@ internal fun PhotoCollageEditorDialog(
                         Slider(
                             value = current.scale,
                             onValueChange = { scale ->
-                                workingPlacements = workingPlacements.mapIndexed { i, p ->
-                                    if (i == safeSelectedIndex) p.copy(scale = scale) else p
-                                }
+                                updateActivePlacements(
+                                    workingPlacements.mapIndexed { i, p ->
+                                        if (i == safeSelectedIndex) p.copy(scale = scale) else p
+                                    }
+                                )
                             },
                             valueRange = 0.55f..1.5f
                         )
@@ -327,7 +355,7 @@ internal fun PhotoCollageEditorDialog(
                 ) {
                     TextButton(
                         onClick = {
-                            workingPlacements = scatterPlacements(activeEvent.imageDataUris.size)
+                            updateActivePlacements(scatterPlacements(activeEvent.imageDataUris.size))
                         }
                     ) {
                         Text(stringResource(R.string.export_layout_scatter))
@@ -335,7 +363,8 @@ internal fun PhotoCollageEditorDialog(
                     OutlinedButton(
                         onClick = {
                             onReset(activeEvent.id)
-                            onDismiss()
+                            workingLayouts = workingLayouts + (activeEvent.id to defaultGridPlacements(activeEvent.imageDataUris.size))
+                            modifiedEventIds = modifiedEventIds - activeEvent.id
                         }
                     ) {
                         Text(stringResource(R.string.export_layout_reset_grid))
@@ -343,7 +372,9 @@ internal fun PhotoCollageEditorDialog(
                     Spacer(Modifier.weight(1f))
                     Button(
                         onClick = {
-                            onApply(activeEvent.id, workingPlacements)
+                            modifiedEventIds.forEach { id ->
+                                workingLayouts[id]?.let { placements -> onApply(id, placements) }
+                            }
                             onDismiss()
                         }
                     ) {
