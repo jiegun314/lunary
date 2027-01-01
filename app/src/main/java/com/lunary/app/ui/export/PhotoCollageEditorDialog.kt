@@ -6,8 +6,12 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculateCentroidSize
+import androidx.compose.foundation.gestures.calculatePan
+import androidx.compose.foundation.gestures.calculateRotation
+import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -38,15 +42,18 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -167,6 +174,10 @@ internal fun PhotoCollageEditorDialog(
                     }
                 }
 
+                val currentPlacements by rememberUpdatedState(workingPlacements)
+                val currentSafeSelected by rememberUpdatedState(safeSelectedIndex)
+                val currentUpdatePlacements by rememberUpdatedState(::updateActivePlacements)
+
                 BoxWithConstraints(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -181,87 +192,136 @@ internal fun PhotoCollageEditorDialog(
                     val itemWidthPx = boardWidthPx * 0.44f
                     val itemHeightPx = itemWidthPx * 0.75f
 
-                    activeEvent.imageDataUris.forEachIndexed { index, dataUri ->
-                        val placement = workingPlacements.getOrNull(index) ?: return@forEachIndexed
-                        val isSelected = index == safeSelectedIndex
-                        val bitmap = remember(dataUri) { decodeDataUriBitmap(dataUri) }
-                        val centerX = placement.xFraction * boardWidthPx
-                        val centerY = placement.yFraction * boardHeightPx
-
-                        Surface(
-                            shape = RoundedCornerShape(8.dp),
-                            color = polaroidBg,
-                            shadowElevation = if (isSelected) 8.dp else 3.dp,
-                            border = BorderStroke(
-                                width = if (isSelected) 2.dp else 1.dp,
-                                color = if (isSelected) MaterialTheme.colorScheme.primary else boardBorder
-                            ),
-                            modifier = Modifier
-                                .width(itemWidthDp)
-                                .zIndex(placement.zIndex.toFloat())
-                                .offset {
-                                    IntOffset(
-                                        x = (centerX - itemWidthPx / 2f).roundToInt(),
-                                        y = (centerY - itemHeightPx / 2f).roundToInt()
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .pointerInput(activeEvent.id, boardWidthPx, boardHeightPx) {
+                                awaitEachGesture {
+                                    val down = awaitFirstDown(requireUnconsumed = false)
+                                    val latest = currentPlacements
+                                    val hitIndex = findTopmostPhotoAt(
+                                        position = down.position,
+                                        placements = latest,
+                                        boardWidthPx = boardWidthPx,
+                                        boardHeightPx = boardHeightPx,
+                                        itemWidthPx = itemWidthPx,
+                                        itemHeightPx = itemHeightPx
                                     )
-                                }
-                                .graphicsLayer {
-                                    rotationZ = placement.rotationDeg
-                                    scaleX = placement.scale
-                                    scaleY = placement.scale
-                                }
-                                .pointerInput(index, activeEvent.id) {
-                                    detectTapGestures(
-                                        onTap = {
-                                            selectedIndex = index
-                                            val maxZ = workingPlacements.maxOfOrNull { it.zIndex } ?: 0
-                                            updateActivePlacements(
-                                                workingPlacements.mapIndexed { i, p ->
-                                                    if (i == index) p.copy(zIndex = maxZ + 1) else p
+                                    val targetIndex = hitIndex ?: currentSafeSelected
+                                    if (hitIndex != null) {
+                                        selectedIndex = hitIndex
+                                        val maxZ = latest.maxOfOrNull { it.zIndex } ?: 0
+                                        if (latest[hitIndex].zIndex < maxZ) {
+                                            currentUpdatePlacements(
+                                                latest.mapIndexed { i, p ->
+                                                    if (i == hitIndex) p.copy(zIndex = maxZ + 1) else p
                                                 }
                                             )
                                         }
-                                    )
-                                }
-                                .pointerInput(index, activeEvent.id) {
-                                    detectTransformGestures { _, pan, zoom, rotation ->
-                                        selectedIndex = index
-                                        val maxZ = workingPlacements.maxOfOrNull { it.zIndex } ?: 0
-                                        updateActivePlacements(
-                                            workingPlacements.mapIndexed { i, p ->
-                                                if (i != index) p
-                                                else {
-                                                    val rad = Math.toRadians(p.rotationDeg.toDouble())
-                                                    val cos = kotlin.math.cos(rad).toFloat()
-                                                    val sin = kotlin.math.sin(rad).toFloat()
-                                                    val dx = (pan.x * cos - pan.y * sin) * p.scale
-                                                    val dy = (pan.x * sin + pan.y * cos) * p.scale
-                                                    p.copy(
-                                                        xFraction = (p.xFraction + dx / boardWidthPx)
-                                                            .coerceIn(0.08f, 0.92f),
-                                                        yFraction = (p.yFraction + dy / boardHeightPx)
-                                                            .coerceIn(0.08f, 0.92f),
-                                                        scale = (p.scale * zoom).coerceIn(0.55f, 1.5f),
-                                                        rotationDeg = normalizeAngle(p.rotationDeg + rotation),
-                                                        zIndex = if (p.zIndex < maxZ) maxZ + 1 else p.zIndex
-                                                    )
+                                    }
+
+                                    var pastTouchSlop = false
+                                    val touchSlop = viewConfiguration.touchSlop
+                                    var totalZoom = 1f
+                                    var totalRotation = 0f
+                                    var totalPan = Offset.Zero
+
+                                    do {
+                                        val event = awaitPointerEvent()
+                                        val canceled = event.changes.any { it.isConsumed }
+                                        if (!canceled) {
+                                            val zoomChange = event.calculateZoom()
+                                            val rotationChange = event.calculateRotation()
+                                            val panChange = event.calculatePan()
+
+                                            if (!pastTouchSlop) {
+                                                totalZoom *= zoomChange
+                                                totalRotation += rotationChange
+                                                totalPan += panChange
+
+                                                val centroidSize = event.calculateCentroidSize(useCurrent = false)
+                                                val zoomMotion = kotlin.math.abs(1f - totalZoom) * centroidSize
+                                                val rotationMotion = kotlin.math.abs(
+                                                    totalRotation * Math.PI.toFloat() * centroidSize / 180f
+                                                )
+                                                val panMotion = totalPan.getDistance()
+
+                                                if (zoomMotion > touchSlop ||
+                                                    rotationMotion > touchSlop ||
+                                                    panMotion > touchSlop
+                                                ) {
+                                                    pastTouchSlop = true
                                                 }
                                             }
+
+                                            if (pastTouchSlop) {
+                                                if (rotationChange != 0f || zoomChange != 1f || panChange != Offset.Zero) {
+                                                    val snapshot = currentPlacements
+                                                    currentUpdatePlacements(
+                                                        snapshot.mapIndexed { i, p ->
+                                                            if (i != targetIndex) p
+                                                            else p.copy(
+                                                                xFraction = (p.xFraction + panChange.x / boardWidthPx)
+                                                                    .coerceIn(0.08f, 0.92f),
+                                                                yFraction = (p.yFraction + panChange.y / boardHeightPx)
+                                                                    .coerceIn(0.08f, 0.92f),
+                                                                scale = (p.scale * zoomChange).coerceIn(0.55f, 1.5f),
+                                                                rotationDeg = normalizeAngle(p.rotationDeg + rotationChange)
+                                                            )
+                                                        }
+                                                    )
+                                                }
+                                                event.changes.forEach { change ->
+                                                    if (change.positionChanged()) change.consume()
+                                                }
+                                            }
+                                        }
+                                    } while (!canceled && event.changes.any { it.pressed })
+                                }
+                            }
+                    ) {
+                        activeEvent.imageDataUris.forEachIndexed { index, dataUri ->
+                            val placement = workingPlacements.getOrNull(index) ?: return@forEachIndexed
+                            val isSelected = index == safeSelectedIndex
+                            val bitmap = remember(dataUri) { decodeDataUriBitmap(dataUri) }
+                            val centerX = placement.xFraction * boardWidthPx
+                            val centerY = placement.yFraction * boardHeightPx
+
+                            Surface(
+                                shape = RoundedCornerShape(8.dp),
+                                color = polaroidBg,
+                                shadowElevation = if (isSelected) 8.dp else 3.dp,
+                                border = BorderStroke(
+                                    width = if (isSelected) 2.dp else 1.dp,
+                                    color = if (isSelected) MaterialTheme.colorScheme.primary else boardBorder
+                                ),
+                                modifier = Modifier
+                                    .width(itemWidthDp)
+                                    .zIndex(placement.zIndex.toFloat())
+                                    .offset {
+                                        IntOffset(
+                                            x = (centerX - itemWidthPx / 2f).roundToInt(),
+                                            y = (centerY - itemHeightPx / 2f).roundToInt()
                                         )
                                     }
-                                }
-                        ) {
-                            Box(modifier = Modifier.padding(5.dp)) {
-                                bitmap?.let {
-                                    Image(
-                                        bitmap = it,
-                                        contentDescription = null,
-                                        contentScale = ContentScale.Crop,
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .aspectRatio(4f / 3f)
-                                            .clip(RoundedCornerShape(4.dp))
-                                    )
+                                    .graphicsLayer {
+                                        rotationZ = placement.rotationDeg
+                                        scaleX = placement.scale
+                                        scaleY = placement.scale
+                                    }
+                            ) {
+                                Box(modifier = Modifier.padding(5.dp)) {
+                                    bitmap?.let {
+                                        Image(
+                                            bitmap = it,
+                                            contentDescription = null,
+                                            contentScale = ContentScale.Crop,
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .aspectRatio(4f / 3f)
+                                                .clip(RoundedCornerShape(4.dp))
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -384,6 +444,35 @@ internal fun PhotoCollageEditorDialog(
             }
         }
     }
+}
+
+private fun findTopmostPhotoAt(
+    position: Offset,
+    placements: List<PhotoPlacement>,
+    boardWidthPx: Float,
+    boardHeightPx: Float,
+    itemWidthPx: Float,
+    itemHeightPx: Float
+): Int? {
+    val sortedIndices = placements.indices.sortedByDescending { placements[it].zIndex }
+    for (index in sortedIndices) {
+        val p = placements[index]
+        val cx = p.xFraction * boardWidthPx
+        val cy = p.yFraction * boardHeightPx
+        val dx = position.x - cx
+        val dy = position.y - cy
+        val rad = Math.toRadians(-p.rotationDeg.toDouble())
+        val cos = kotlin.math.cos(rad).toFloat()
+        val sin = kotlin.math.sin(rad).toFloat()
+        val localX = (dx * cos - dy * sin) / p.scale
+        val localY = (dx * sin + dy * cos) / p.scale
+        if (kotlin.math.abs(localX) <= itemWidthPx / 2f &&
+            kotlin.math.abs(localY) <= itemHeightPx / 2f
+        ) {
+            return index
+        }
+    }
+    return null
 }
 
 private fun decodeDataUriBitmap(dataUri: String): ImageBitmap? {
