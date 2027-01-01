@@ -47,16 +47,18 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.HorizontalDivider
@@ -67,7 +69,6 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationDrawerItem
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -380,7 +381,6 @@ private fun SettingsGroupContent(
         ) {
             SettingsChoiceRow(
                 title = stringResource(R.string.theme_mode),
-                description = stringResource(R.string.settings_theme_desc),
                 options = listOf(
                     ThemeMode.SYSTEM to stringResource(R.string.theme_system),
                     ThemeMode.LIGHT to stringResource(R.string.theme_light),
@@ -392,7 +392,6 @@ private fun SettingsGroupContent(
             SettingsDivider()
             SettingsChoiceRow(
                 title = stringResource(R.string.settings_language),
-                description = stringResource(R.string.settings_language_desc),
                 options = listOf(
                     AppLanguage.SYSTEM to stringResource(R.string.language_system),
                     AppLanguage.SIMPLIFIED_CHINESE to stringResource(R.string.language_zh),
@@ -919,44 +918,58 @@ private fun <T> SettingsChoiceRow(
     selected: T,
     onSelect: (T) -> Unit
 ) {
-    Column(Modifier.fillMaxWidth()) {
-        ListItem(
-            headlineContent = { Text(title) },
-            supportingContent = description?.let { text -> { Text(text) } },
-            colors = settingsItemColors()
-        )
-        Column(Modifier.selectableGroup()) {
-            options.forEach { (value, label) ->
-                val isSelected = selected == value
+    var expanded by remember { mutableStateOf(false) }
+    val selectedLabel = options.firstOrNull { it.first == selected }?.second.orEmpty()
+
+    ListItem(
+        headlineContent = { Text(title) },
+        supportingContent = description?.let { text -> { Text(text) } },
+        trailingContent = {
+            Box {
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 48.dp)
-                        .selectable(
-                            selected = isSelected,
-                            role = Role.RadioButton,
-                            onClick = { onSelect(value) }
-                        )
-                        .semantics(mergeDescendants = true) { }
-                        .padding(horizontal = 16.dp, vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
-                    RadioButton(
-                        selected = isSelected,
-                        onClick = null,
-                        modifier = Modifier.clearAndSetSemantics { }
-                    )
-                    Spacer(Modifier.width(12.dp))
                     Text(
-                        text = label,
-                        style = MaterialTheme.typography.bodyLarge,
-                        modifier = Modifier.weight(1f)
+                        text = selectedLabel,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    Icon(
+                        imageVector = Icons.Default.ArrowDropDown,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
+                DropdownMenu(
+                    expanded = expanded,
+                    onDismissRequest = { expanded = false }
+                ) {
+                    options.forEach { (value, label) ->
+                        val isSelected = value == selected
+                        DropdownMenuItem(
+                            text = { Text(label) },
+                            trailingIcon = if (isSelected) {
+                                {
+                                    Icon(
+                                        imageVector = Icons.Default.Check,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary
+                                    )
+                                }
+                            } else null,
+                            onClick = {
+                                onSelect(value)
+                                expanded = false
+                            }
+                        )
+                    }
+                }
             }
-        }
-        Spacer(Modifier.height(8.dp))
-    }
+        },
+        colors = settingsItemColors(),
+        modifier = Modifier.clickable(role = Role.Button) { expanded = true }
+    )
 }
 
 @Composable
