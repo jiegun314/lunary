@@ -7,9 +7,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.lunary.app.data.export.DailyExportOptions
 import com.lunary.app.data.export.DailyJournalDocument
+import com.lunary.app.data.export.DailyJournalEvent
 import com.lunary.app.data.export.DailyJournalExporter
 import com.lunary.app.data.export.DailyJournalHtmlBuilder
 import com.lunary.app.data.export.ExportTheme
+import com.lunary.app.data.export.PhotoPlacement
 import com.lunary.app.data.lock.AppLockManager
 import com.lunary.app.data.settings.SettingsRepository
 import com.lunary.app.domain.date.DayMath
@@ -42,6 +44,8 @@ data class DailyExportUiState(
     val options: DailyExportOptions = DailyExportOptions(),
     val format: ExportFormat = ExportFormat.PDF,
     val previewHtml: String? = null,
+    val eventsWithPhotos: List<DailyJournalEvent> = emptyList(),
+    val eventsHaveMapLocations: Boolean = false,
     val exporting: Boolean = false,
     val appLockEnabled: Boolean = false
 )
@@ -107,6 +111,10 @@ class DailyExportViewModel @Inject constructor(
             options = options,
             format = format,
             previewHtml = DailyJournalHtmlBuilder.build(doc, options, forWebView = true),
+            eventsWithPhotos = doc.events.filter { it.imageDataUris.isNotEmpty() },
+            eventsHaveMapLocations = doc.events.any { event ->
+                event.locations.any { it.latitude != null && it.longitude != null }
+            },
             exporting = exporting,
             appLockEnabled = lockState.enabled
         )
@@ -128,8 +136,24 @@ class DailyExportViewModel @Inject constructor(
         _options.value = _options.value.copy(includeImages = !_options.value.includeImages)
     }
 
+    fun toggleMap() {
+        _options.value = _options.value.copy(includeMap = !_options.value.includeMap)
+    }
+
     fun setTheme(theme: ExportTheme) {
         _options.value = _options.value.copy(theme = theme)
+    }
+
+    fun setPhotoLayout(eventId: String, placements: List<PhotoPlacement>) {
+        _options.value = _options.value.copy(
+            photoLayouts = _options.value.photoLayouts + (eventId to placements)
+        )
+    }
+
+    fun resetPhotoLayout(eventId: String) {
+        _options.value = _options.value.copy(
+            photoLayouts = _options.value.photoLayouts - eventId
+        )
     }
 
     fun setFormat(format: ExportFormat) {

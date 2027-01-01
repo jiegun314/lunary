@@ -14,12 +14,19 @@ class DailyJournalHtmlBuilderTest {
         holidayText = "纪念日",
         events = listOf(
             DailyJournalEvent(
+                id = "ev-1",
                 title = "初遇纪念 <1>",
                 emoji = "🌙",
                 categoryName = "纪念日",
                 metricLabel = "第 3 周年",
                 colorArgb = 0xFF5B3F92.toInt(),
-                locations = listOf("西湖"),
+                locations = listOf(
+                    DailyJournalLocation(
+                        label = "西湖",
+                        latitude = 30.2592,
+                        longitude = 120.1306
+                    )
+                ),
                 notes = "第一行\n第二行",
                 imageDataUris = listOf("data:image/jpeg;base64,AAA"),
                 otherAttachmentNames = listOf("voice.m4a")
@@ -88,5 +95,53 @@ class DailyJournalHtmlBuilderTest {
         )
         assertTrue(minimal.contains("--sheet-bg: #FFFFFF"))
         assertTrue(moonlight.contains("--sheet-bg: #1B1528"))
+    }
+
+    @Test
+    fun build_rendersCustomCollagePlacements() {
+        val html = DailyJournalHtmlBuilder.build(
+            document = sampleDoc,
+            options = DailyExportOptions(
+                photoLayouts = mapOf(
+                    "ev-1" to listOf(
+                        PhotoPlacement(
+                            xFraction = 0.35f,
+                            yFraction = 0.42f,
+                            rotationDeg = -12.5f,
+                            scale = 1.15f,
+                            zIndex = 3
+                        )
+                    )
+                )
+            ),
+            forWebView = false,
+            locale = Locale.SIMPLIFIED_CHINESE
+        )
+        assertTrue(html.contains("collage-board"))
+        assertTrue(html.contains("left: 35.00%"))
+        assertTrue(html.contains("top: 42.00%"))
+        assertTrue(html.contains("rotate(-12.5deg)"))
+        assertTrue(html.contains("scale(1.15)"))
+        assertTrue(html.contains("z-index: 3"))
+    }
+
+    @Test
+    fun build_togglesLocationMapCard() {
+        val withMap = DailyJournalHtmlBuilder.build(
+            document = sampleDoc,
+            options = DailyExportOptions(includeMap = true),
+            forWebView = false,
+            locale = Locale.SIMPLIFIED_CHINESE
+        )
+        val withoutMap = DailyJournalHtmlBuilder.build(
+            document = sampleDoc,
+            options = DailyExportOptions(includeMap = false),
+            forWebView = false,
+            locale = Locale.SIMPLIFIED_CHINESE
+        )
+        assertTrue(withMap.contains("<div class=\"map-card\">"))
+        assertTrue(withMap.contains("30.2592° N, 120.1306° E"))
+        assertFalse(withoutMap.contains("<div class=\"map-card\">"))
+        assertTrue(withoutMap.contains("西湖"))
     }
 }

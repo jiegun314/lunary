@@ -53,8 +53,8 @@ android {
         applicationId = "com.lunary.app"
         minSdk = 26
         targetSdk = 37
-        versionCode = 44
-        versionName = "0.9.20"
+        versionCode = 45
+        versionName = "0.9.21"
         manifestPlaceholders["amapApiKey"] = amapReleaseKey
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

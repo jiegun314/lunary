@@ -75,12 +75,19 @@ class DailyJournalExporter @Inject constructor(
                 .filterNot { it.mimeType.startsWith("image/") }
                 .map { it.displayName }
             DailyJournalEvent(
+                id = event.id,
                 title = event.title,
                 emoji = event.emoji,
                 categoryName = categoryById[event.categoryId]?.name,
                 metricLabel = formatMetricLabel(event, leapDayPolicy, today),
                 colorArgb = event.colorArgb,
-                locations = event.locations.map { it.label },
+                locations = event.locations.map {
+                    DailyJournalLocation(
+                        label = it.label,
+                        latitude = it.latitude,
+                        longitude = it.longitude
+                    )
+                },
                 notes = event.note,
                 imageDataUris = images,
                 otherAttachmentNames = others

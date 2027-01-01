@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconButton
@@ -72,6 +73,7 @@ fun DailyExportScreen(
     var webViewRef by remember { mutableStateOf<WebView?>(null) }
     var lastLoadedHtml by remember { mutableStateOf<String?>(null) }
     var pendingSaveFile by remember { mutableStateOf<File?>(null) }
+    var showPhotoLayoutEditor by remember { mutableStateOf(false) }
 
     fun handleSaveUri(targetUri: android.net.Uri?) {
         val source = pendingSaveFile
@@ -169,6 +171,27 @@ fun DailyExportScreen(
                                 { Icon(Icons.Default.Check, null, Modifier.size(16.dp)) }
                             } else null
                         )
+                        if (state.eventsHaveMapLocations) {
+                            FilterChip(
+                                selected = state.options.includeMap,
+                                onClick = viewModel::toggleMap,
+                                enabled = state.options.includeEvents,
+                                label = { Text(stringResource(R.string.export_include_map)) },
+                                leadingIcon = if (state.options.includeMap && state.options.includeEvents) {
+                                    { Icon(Icons.Default.Check, null, Modifier.size(16.dp)) }
+                                } else null
+                            )
+                        }
+                        if (state.options.includeEvents && state.options.includeImages && state.eventsWithPhotos.isNotEmpty()) {
+                            FilterChip(
+                                selected = state.options.photoLayouts.isNotEmpty(),
+                                onClick = { showPhotoLayoutEditor = true },
+                                label = { Text(stringResource(R.string.export_photo_layout)) },
+                                leadingIcon = {
+                                    Icon(Icons.Default.Edit, null, Modifier.size(16.dp))
+                                }
+                            )
+                        }
                     }
 
                     SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
@@ -363,5 +386,16 @@ fun DailyExportScreen(
                 }
             }
         }
+    }
+
+    if (showPhotoLayoutEditor) {
+        PhotoCollageEditorDialog(
+            eventsWithPhotos = state.eventsWithPhotos,
+            currentLayouts = state.options.photoLayouts,
+            theme = state.options.theme,
+            onApply = viewModel::setPhotoLayout,
+            onReset = viewModel::resetPhotoLayout,
+            onDismiss = { showPhotoLayoutEditor = false }
+        )
     }
 }

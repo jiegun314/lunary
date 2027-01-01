@@ -11,20 +11,37 @@ enum class ExportTheme {
     MOONLIGHT
 }
 
+data class PhotoPlacement(
+    val xFraction: Float,
+    val yFraction: Float,
+    val rotationDeg: Float = 0f,
+    val scale: Float = 1f,
+    val zIndex: Int = 0
+)
+
 data class DailyExportOptions(
     val includeEvents: Boolean = true,
     val includeLetters: Boolean = true,
     val includeImages: Boolean = true,
-    val theme: ExportTheme = ExportTheme.STATIONERY
+    val includeMap: Boolean = true,
+    val theme: ExportTheme = ExportTheme.STATIONERY,
+    val photoLayouts: Map<String, List<PhotoPlacement>> = emptyMap()
+)
+
+data class DailyJournalLocation(
+    val label: String,
+    val latitude: Double? = null,
+    val longitude: Double? = null
 )
 
 data class DailyJournalEvent(
+    val id: String = "",
     val title: String,
     val emoji: String?,
     val categoryName: String?,
     val metricLabel: String?,
     val colorArgb: Int,
-    val locations: List<String>,
+    val locations: List<DailyJournalLocation>,
     val notes: String,
     val imageDataUris: List<String>,
     val otherAttachmentNames: List<String>
@@ -138,7 +155,14 @@ object DailyJournalHtmlBuilder {
                 appendLine("<section class=\"section\">")
                 appendLine("  <h2 class=\"section-title\">${escapeHtml(eventsHeading)}</h2>")
                 visibleEvents.forEach { event ->
-                    appendEventHtml(this, event, options.includeImages)
+                    appendEventHtml(
+                        sb = this,
+                        event = event,
+                        includeImages = options.includeImages,
+                        includeMap = options.includeMap,
+                        isChinese = isChinese,
+                        placements = options.photoLayouts[event.id]
+                    )
                 }
                 appendLine("</section>")
             }
@@ -162,7 +186,10 @@ object DailyJournalHtmlBuilder {
     private fun appendEventHtml(
         sb: StringBuilder,
         event: DailyJournalEvent,
-        includeImages: Boolean
+        includeImages: Boolean,
+        includeMap: Boolean,
+        isChinese: Boolean,
+        placements: List<PhotoPlacement>? = null
     ) {
         val accentHex = argbToCssHex(event.colorArgb)
         sb.appendLine("<article class=\"event-card\" style=\"border-left-color: $accentHex;\">")
@@ -180,7 +207,7 @@ object DailyJournalHtmlBuilder {
 
         val metaParts = buildList {
             event.categoryName?.takeIf { it.isNotBlank() }?.let { add(it) }
-            event.locations.forEach { loc -> if (loc.isNotBlank()) add("📍 $loc") }
+            event.locations.forEach { loc -> if (loc.label.isNotBlank()) add("📍 ${loc.label}") }
         }
         if (metaParts.isNotEmpty()) {
             sb.appendLine("  <div class=\"event-meta\">${escapeHtml(metaParts.joinToString("  ·  "))}</div>")
@@ -191,12 +218,38 @@ object DailyJournalHtmlBuilder {
         }
 
         if (includeImages && event.imageDataUris.isNotEmpty()) {
-            val gridClass = if (event.imageDataUris.size == 1) "photo-grid single" else "photo-grid"
-            sb.appendLine("  <div class=\"$gridClass\">")
-            event.imageDataUris.forEach { dataUri ->
-                sb.appendLine("    <figure class=\"polaroid\"><img src=\"$dataUri\" alt=\"photo\"></figure>")
+            if (placements != null && placements.size == event.imageDataUris.size) {
+                sb.appendLine("  <div class=\"collage-board\">")
+                event.imageDataUris.forEachIndexed { index, dataUri ->
+                    val p = placements[index]
+                    val leftPct = String.format(Locale.US, "%.2f", (p.xFraction.coerceIn(0.05f, 0.95f)) * 100f)
+                    val topPct = String.format(Locale.US, "%.2f", (p.yFraction.coerceIn(0.05f, 0.95f)) * 100f)
+                    val rot = String.format(Locale.US, "%.1f", p.rotationDeg)
+                    val scale = String.format(Locale.US, "%.2f", p.scale.coerceIn(0.5f, 1.6f))
+                    sb.appendLine(
+                        "    <figure class=\"polaroid collage-item\" style=\"left: $leftPct%; top: $topPct%; z-index: ${p.zIndex}; transform: translate(-50%, -50%) rotate(${rot}deg) scale($scale);\"><img src=\"$dataUri\" alt=\"photo\"></figure>"
+                    )
+                }
+                sb.appendLine("  </div>")
+            } else {
+                val gridClass = if (event.imageDataUris.size == 1) "photo-grid single" else "photo-grid"
+                sb.appendLine("  <div class=\"$gridClass\">")
+                event.imageDataUris.forEach { dataUri ->
+                    sb.appendLine("    <figure class=\"polaroid\"><img src=\"$dataUri\" alt=\"photo\"></figure>")
+                }
+                sb.appendLine("  </div>")
             }
-            sb.appendLine("  </div>")
+        }
+
+        if (includeMap) {
+            val geoLocations = event.locations.filter { it.latitude != null && it.longitude != null }
+            if (geoLocations.isNotEmpty()) {
+                sb.appendLine("  <div class=\"location-maps\">")
+                geoLocations.forEach { loc ->
+                    appendLocationMapCard(sb, loc, accentHex, isChinese)
+                }
+                sb.appendLine("  </div>")
+            }
         }
 
         if (event.otherAttachmentNames.isNotEmpty()) {
@@ -207,6 +260,49 @@ object DailyJournalHtmlBuilder {
             sb.appendLine("  </div>")
         }
         sb.appendLine("</article>")
+    }
+
+    private fun appendLocationMapCard(
+        sb: StringBuilder,
+        loc: DailyJournalLocation,
+        accentHex: String,
+        isChinese: Boolean
+    ) {
+        val lat = loc.latitude ?: return
+        val lon = loc.longitude ?: return
+        val latDir = if (lat >= 0) "N" else "S"
+        val lonDir = if (lon >= 0) "E" else "W"
+        val coordText = String.format(
+            Locale.US,
+            "%.4f° %s, %.4f° %s",
+            kotlin.math.abs(lat),
+            latDir,
+            kotlin.math.abs(lon),
+            lonDir
+        )
+        val encodedName = java.net.URLEncoder.encode(loc.label, "UTF-8")
+        val mapUrl = "https://uri.amap.com/marker?position=${String.format(Locale.US, "%.6f,%.6f", lon, lat)}&name=$encodedName"
+        val linkText = if (isChinese) "在地图中查看 ↗" else "Open in Map ↗"
+
+        sb.appendLine("    <div class=\"map-card\">")
+        sb.appendLine("      <div class=\"map-thumb\" aria-hidden=\"true\">")
+        sb.appendLine("        <svg viewBox=\"0 0 120 84\" width=\"120\" height=\"84\" xmlns=\"http://www.w3.org/2000/svg\">")
+        sb.appendLine("          <rect width=\"120\" height=\"84\" rx=\"8\" fill=\"var(--sheet-bg)\"/>")
+        sb.appendLine("          <path d=\"M0 22 H120 M0 46 H120 M0 68 H120 M28 0 V84 M60 0 V84 M92 0 V84\" stroke=\"var(--border)\" stroke-width=\"0.8\" opacity=\"0.7\"/>")
+        sb.appendLine("          <path d=\"M-6 62 Q 38 40, 62 42 T 126 18\" fill=\"none\" stroke=\"var(--border)\" stroke-width=\"3\" opacity=\"0.85\"/>")
+        sb.appendLine("          <path d=\"M16 -4 Q 44 36, 76 58 T 118 88\" fill=\"none\" stroke=\"var(--border)\" stroke-width=\"2\" opacity=\"0.65\"/>")
+        sb.appendLine("          <circle cx=\"60\" cy=\"42\" r=\"18\" fill=\"$accentHex\" fill-opacity=\"0.12\"/>")
+        sb.appendLine("          <circle cx=\"60\" cy=\"42\" r=\"9\" fill=\"$accentHex\" fill-opacity=\"0.22\"/>")
+        sb.appendLine("          <path d=\"M60 24 C53.4 24 48 29.4 48 36 C48 44.6 60 56 60 56 C60 56 72 44.6 72 36 C72 29.4 66.6 24 60 24 Z\" fill=\"$accentHex\"/>")
+        sb.appendLine("          <circle cx=\"60\" cy=\"36\" r=\"4.2\" fill=\"#FFFFFF\"/>")
+        sb.appendLine("        </svg>")
+        sb.appendLine("      </div>")
+        sb.appendLine("      <div class=\"map-info\">")
+        sb.appendLine("        <div class=\"map-title\">${escapeHtml(loc.label)}</div>")
+        sb.appendLine("        <div class=\"map-coords\">${escapeHtml(coordText)}</div>")
+        sb.appendLine("        <a class=\"map-link\" href=\"${escapeHtml(mapUrl)}\">${escapeHtml(linkText)}</a>")
+        sb.appendLine("      </div>")
+        sb.appendLine("    </div>")
     }
 
     private fun appendLetterHtml(sb: StringBuilder, letter: DailyJournalLetter) {
@@ -478,6 +574,25 @@ object DailyJournalHtmlBuilder {
             object-fit: cover;
             border-radius: 4px;
         }
+        .collage-board {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 4 / 3;
+            margin-top: 12px;
+            border-radius: 12px;
+            background: var(--sheet-bg);
+            border: 1px dashed var(--border);
+            overflow: hidden;
+            break-inside: avoid;
+        }
+        .collage-item {
+            position: absolute;
+            width: 44%;
+        }
+        .collage-item img {
+            aspect-ratio: 4 / 3;
+            max-height: none;
+        }
         .attachment-pills {
             display: flex;
             flex-wrap: wrap;
@@ -490,6 +605,57 @@ object DailyJournalHtmlBuilder {
             border-radius: 8px;
             background: var(--pill-bg);
             color: var(--pill-text);
+        }
+        .location-maps {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-top: 12px;
+        }
+        .map-card {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 8px 12px 8px 8px;
+            border-radius: 10px;
+            background: var(--pill-bg);
+            border: 1px solid var(--border);
+            break-inside: avoid;
+        }
+        .map-thumb {
+            flex-shrink: 0;
+            line-height: 0;
+            border-radius: 8px;
+            overflow: hidden;
+            border: 1px solid var(--border);
+        }
+        .map-info {
+            min-width: 0;
+            flex: 1;
+        }
+        .map-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-title);
+            word-break: break-word;
+        }
+        .map-coords {
+            margin-top: 3px;
+            font-family: 'LunaryPlayfair', Georgia, serif;
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+        .map-link {
+            display: inline-block;
+            margin-top: 5px;
+            font-size: 12px;
+            color: var(--accent-text);
+            text-decoration: none;
+        }
+        @media print {
+            .map-link {
+                display: none;
+            }
         }
         .letter-card {
             background: var(--card-bg);
